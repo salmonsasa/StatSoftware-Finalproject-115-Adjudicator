@@ -1,1 +1,1 @@
-# StatSoftware-Finalproject-115-Adjudicator
+# statsoftware-finalproject-115-adjudicator
