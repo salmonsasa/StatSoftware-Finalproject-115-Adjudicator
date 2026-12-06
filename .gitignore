@@ -1,0 +1,23 @@
+# Python virtual environment & caches (DO NOT commit .venv)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# R / renv local library & caches (keep renv.lock, .Rprofile, renv/activate.R, renv/settings.json)
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/staging/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj.user/
+
+# OS & editor files
+.DS_Store
+Thumbs.db

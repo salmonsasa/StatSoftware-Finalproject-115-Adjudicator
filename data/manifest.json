@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-06",
+  "restricted_data_policy": {
+    "contains_restricted_data": false,
+    "public_example_path": "data/example_questions.json",
+    "note": "本專案不得上傳真實個人或受限原始資料至 GitHub；若後續使用受限資料，僅將公開合成示例與 SHA-256 雜湊清單納入版控，並於 data/SNAPSHOTS.md 記錄取得方式與授權說明。"
+  },
+  "snapshots": [
+    {
+      "path": "test.json",
+      "version": "v1.0.0",
+      "acquired_date": "2026-12-06",
+      "hash_verified_date": "2026-12-06",
+      "access": "public",
+      "source": "專案內建單題情境測試檔（合成範例，seed=20261128）",
+      "bytes": 220,
+      "sha256": "40dcd7bb2630ff24de7e6b9de21555fbc6f4306218de9f5f326e2a2f59ad6403",
+      "optional": false
+    },
+    {
+      "path": "data/example_questions.json",
+      "version": "v1.0.0",
+      "acquired_date": "2026-12-06",
+      "hash_verified_date": "2026-12-06",
+      "access": "public",
+      "source": "公開合成示例題庫（符合 Validate.py 欄位規範，不含答案欄位與個人資料）",
+      "bytes": 687,
+      "sha256": "b995c63be673f277bd0eb5e8a219fe041fad83bd321065ae521579f416ae08cd",
+      "optional": false
+    },
+    {
+      "path": "data/questions.json",
+      "version": "pending",
+      "acquired_date": "N/A",
+      "hash_verified_date": "N/A",
+      "access": "public",
+      "source": "question-generator 產出之固定題庫快照（產出並通過 Validate.py 後執行 --update 填入雜湊）",
+      "bytes": 0,
+      "sha256": "",
+      "optional": true
+    }
+  ]
+}

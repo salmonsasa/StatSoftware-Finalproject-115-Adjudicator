@@ -1,5 +1,5 @@
 library(jsonlite)
-Scenario <- fromJSON("test.json")
+Scenario <- fromJSON("Scenario.json")
 htest_summary <- function(sc) {
   # 1. 選用的標準差：z 檢定用 sigma（已知），t 檢定用 s
   sd_used <- if (sc$test == "z") sc$sigma else sc$s

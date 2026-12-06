@@ -1,0 +1,10 @@
+# Python environment specification
+# Runtime: Python 3.13.0 (venv created with: python3 -m venv .venv)
+# Tooling: pip==24.2 (installed inside .venv via ensurepip)
+#
+# Policy:
+# - Every third-party dependency MUST be pinned with exact `==` versions.
+# - Whenever packages are added/updated inside `.venv`, regenerate this file with:
+#     .venv/bin/python -m pip freeze > requirements.txt
+#
+# Current third-party packages: none (all current Python scripts use stdlib only).

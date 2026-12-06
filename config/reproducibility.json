@@ -1,0 +1,55 @@
+{
+  "project": "StatSoftware-Finalproject-115-Adjudicator",
+  "updated_at": "2026-12-06",
+  "path_convention": {
+    "rule": "relative_from_repo_root",
+    "working_directory": ".",
+    "note": "所有 R 與 Python 腳本均須於專案根目錄執行，僅使用相對路徑，禁止硬編碼本機絕對路徑或 setwd()。"
+  },
+  "rng": {
+    "cross_language_warning": "跨語言同種子不保證同序列（Same seed across R and Python does NOT guarantee identical RNG sequences）：即使 R 與 Python 皆採用 Mersenne Twister 與相同整數種子，因種子初始化、32-bit 轉浮點實作與分配轉換演算法（如 Inversion / Rejection vs Ziggurat）不同，序列仍會不同；跨語言交接必須透過固定資料快照（JSON）而非重抽。",
+    "r": {
+      "r_version": "4.5.0",
+      "default_seed": 20261128,
+      "rng_kind": [
+        "Mersenne-Twister",
+        "Inversion",
+        "Rejection"
+      ],
+      "method": "set.seed(seed, kind = \"Mersenne-Twister\", normal.kind = \"Inversion\", sample.kind = \"Rejection\")",
+      "records": [
+        {
+          "task": "test_scenario_baseline",
+          "source_file": "test.json",
+          "seed": 20261128,
+          "iterations_or_n": 49,
+          "draws": 1,
+          "method": "Fixed scenario summary statistics; R Compute.R performs deterministic hypothesis test calculation (no RNG draws)."
+        },
+        {
+          "task": "reproducibility_check_demo",
+          "source_file": "scripts/check_reproducibility.R",
+          "seed": 20261128,
+          "iterations_or_n": 5,
+          "draws": 5,
+          "method": "set.seed(20261128); rnorm(5) with RNGkind() = Mersenne-Twister / Inversion / Rejection"
+        }
+      ]
+    },
+    "python": {
+      "python_version": "3.13.0",
+      "default_seed": 20261128,
+      "stdlib_rng_method": "random.Random(seed) (MT19937)",
+      "records": [
+        {
+          "task": "reproducibility_check_demo",
+          "source_file": "scripts/check_reproducibility.py",
+          "seed": 20261128,
+          "iterations_or_n": 5,
+          "draws": 5,
+          "method": "random.Random(20261128).gauss(0, 1) (MT19937)"
+        }
+      ]
+    }
+  }
+}
