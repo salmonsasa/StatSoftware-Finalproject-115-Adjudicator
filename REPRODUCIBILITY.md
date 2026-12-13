@@ -1,6 +1,6 @@
 # 可重現性與環境管理指南（Reproducibility Guide）
 
-本文件規範專案在 **R、Python、路徑與亂數、資料快照** 四個面向的標準做法；**後續任何程式碼、套件或資料異動時，請同步更新對應設定與紀錄檔**。
+本文件規範專案在 **R、Python、前端迷宮 PRNG、路徑與亂數、資料快照** 五個面向的標準做法；**後續任何程式碼、套件或資料異動時，請同步更新對應設定與紀錄檔**。
 
 ---
 
@@ -13,6 +13,8 @@
 - **R 版本與 `sessionInfo()`**：
   - 目前記錄版本：`R version 4.5.0 (2025-04-11)`（`aarch64-apple-darwin20`）。
   - 完整 `sessionInfo()`、attached 套件（`jsonlite 2.0.0`）與 RNG 設定已保存於 [docs/R_session_info.txt](docs/R_session_info.txt)。
+- **R 計算核心（[Compute.R](Compute.R)）**：
+  - 由 `data/questions.json` 讀入題目，以確定性計算（`pnorm`／`qnorm`／`dnorm` 與 `pt`／`qt`／`dt`，不含任何亂數抽樣）輸出每題之 `se`、`df`、`stat`、`crit`、`p`、`decision`、`conclusion`、`lookup_table` 與 161 點 `pdf_curve` 至 `data/computed_questions.json`（`jsonlite::toJSON(..., auto_unbox = TRUE, pretty = TRUE, digits = 6)`）。
 - **還原與持續更新指令（`renv::restore()`）**：
 
 ```r
@@ -24,8 +26,9 @@ renv::snapshot()
 ```
 
 ```bash
-# 於專案根目錄更新 docs/R_session_info.txt
+# 於專案根目錄更新 docs/R_session_info.txt 與檢查 renv 狀態
 Rscript scripts/record_r_env.R
+Rscript -e 'renv::status()'
 ```
 
 ---
@@ -36,6 +39,10 @@ Rscript scripts/record_r_env.R
 - **版本控管**：[.gitignore](.gitignore) 已明確排除 `.venv/`、`venv/` 與 `__pycache__/`，**絕對不上傳 `.venv`**。
 - **版本明確的 `requirements.txt`**：
   - 所有第三方套件皆須在 [requirements.txt](requirements.txt) 中以 `==` 明確釘選版本（目前專案腳本皆僅使用 Python 3.13.0 標準函式庫）。
+- **Python 管線與驗證腳本**：
+  - [.claude/skills/question-generator/Validate.py](.claude/skills/question-generator/Validate.py)：驗證 `data/questions.json` 14 個必要欄位、型別、範圍與防答案外洩（禁止 `stat`、`crit`、`p`、`decision`、`df`）。
+  - [scripts/build_game.py](scripts/build_game.py)：驗證並讀取 `data/computed_questions.json` 與 [stats_concept_questions.json](stats_concept_questions.json)，安全轉義後注入 [src/game_template.html](src/game_template.html) 產出單檔離線網頁 [index.html](index.html)（支援 `--run-r` 先呼叫 `Rscript Compute.R`）。
+  - [scripts/test_pipeline.py](scripts/test_pipeline.py)：以 Python 標準函式庫獨立重算（`math.erf` 常態 CDF、2000 步複合 Simpson 數值積分 Student-$t$ CDF、二分法反函數）驗證 `Q01`–`Q06` 容差 $\le 1\times 10^{-4}$；並於隔離暫存目錄執行 `Validate.py` 正常／邊界（`n=4`）／失敗案例測試，及驗證 [index.html](index.html) 零外部 URL。
 - **建立／還原與持續更新指令**：
 
 ```bash
@@ -54,31 +61,34 @@ python3 -m venv .venv
 ## 3. 相對路徑與亂數紀錄（Paths & RNG）
 
 ### 相對路徑規範
-- 所有 R 與 Python 腳本一律從**專案根目錄（`.`）**執行，並**僅使用相對路徑**（例如 `data/example_questions.json`、`config/reproducibility.json`）。
+- 所有 R 與 Python 腳本一律從**專案根目錄（`.`）**執行，並**僅使用相對路徑**（例如 `data/questions.json`、`data/computed_questions.json`、`config/reproducibility.json`）。
 - 嚴禁寫死本機絕對路徑（例如 `/Users/...`）或於分析腳本內呼叫 `setwd()`。
 
 ### 亂數種子、次數與方法紀錄
 所有種子、抽樣／模擬次數與演算法皆集中記錄於 [config/reproducibility.json](config/reproducibility.json)：
 
-| 語言 | 預設種子 | 次數 / 樣本數 | 演算法與呼叫方式 | 備註 |
+| 語言 / 模組 | 預設種子 | 次數 / 範圍 | 演算法與呼叫方式 | 備註 |
 |---|---:|---:|---|---|
-| **R (`4.5.0`)** | `20261128` | 單題測試 `n = 49`；檢查腳本 `draws = 5` | `set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")` | `Compute.R` 僅做確定性檢定計算，無亂數抽樣 |
-| **Python (`3.13.0`)** | `20261128` | 檢查腳本 `draws = 5` | `random.Random(seed).gauss(0.0, 1.0)`（`MT19937`） | 跨語言不可期望相同序列 |
+| **R (`4.5.0`)** | `20261128` | `Compute.R` 6 題確定性計算；`record_r_env.R` `draws = 5` | `set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")` | `Compute.R` 僅做確定性檢定計算，無亂數抽樣 |
+| **Python (`3.13.0`)** | `20261128` | 檢查腳本 `draws = 5`；`test_pipeline.py` 6 題確定性交叉驗證 | `random.Random(seed).gauss(0.0, 1.0)`（`MT19937`） | 跨語言不可期望相同序列 |
+| **JavaScript (`index.html`)** | `20261209` | 8×8 迷宮（最多 15 次嘗試）；每回合最多 5 隻幽魂 | `mulberry32(seed + attempt * 7919)`（迷宮 DFS + 迴路 + 站點配置）與 `mulberry32(mazeSeed + turns * 1013)`（幽魂移動） | 每次生成皆經 BFS 驗證起點 `(0,0)` 至 5 工作站與 5 幽魂皆可達；點選「隨機新種子」或隨機換題時使用 `Math.random()` |
 
 > **重要警告：跨語言同種子不保證同序列**
-> 即使 R 與 Python 皆使用 Mersenne Twister（`MT19937`）且設定完全相同的整數種子（例如 `20261128`），兩者在種子初始化（seed initialization）、32-bit 整數轉浮點精度、以及常態／抽樣轉換演算法（例如 R 的 Inversion / Rejection 與 Python 的 Ziggurat / Box-Muller 或 NumPy PCG64）皆不相同，因此**跨語言同種子不會產生相同的亂數序列**。跨語言流程（如 Python 產題、R 計算答案）必須透過已固定之 JSON 資料快照交接，不可依賴各自以相同種子重抽。
+> 即使 R 與 Python 皆使用 Mersenne Twister（`MT19937`）且設定完全相同的整數種子（例如 `20261128`），兩者在種子初始化（seed initialization）、32-bit 整數轉浮點精度、以及常態／抽樣轉換演算法（例如 R 的 Inversion / Rejection 與 Python 的 Ziggurat / Box-Muller 或 NumPy PCG64）皆不相同，因此**跨語言同種子不會產生相同的亂數序列**。跨語言流程（如 Python 產題、R 計算答案、前端載入固定題庫）必須透過已固定之 JSON 資料快照交接，不可依賴各自以相同種子重抽。
 
 執行驗證腳本以確認環境與 RNG 狀態：
 
 ```bash
 .venv/bin/python scripts/check_reproducibility.py
 Rscript scripts/record_r_env.R
+Rscript -e 'renv::status()'
 ```
 
 ---
 
 ## 4. 資料快照（Data Snapshots）
 
+- 目前納入追蹤之 5 份資料快照為：`test.json`、`data/example_questions.json`、`data/questions.json`、`data/computed_questions.json` 與 `stats_concept_questions.json`。
 - 完整版本、下載／產生日期、SHA-256 雜湊與受限資料說明請見 [data/SNAPSHOTS.md](data/SNAPSHOTS.md) 與 [data/manifest.json](data/manifest.json)。
 - 驗證與更新資料雜湊：
 

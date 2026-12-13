@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>假設檢定迷宮裁決者 | Hypothesis Testing Maze Adjudicator</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #131c2e;
+      --surface-2: #1b273d;
+      --surface-3: #24334e;
+      --border: #334668;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --gold: #fbbf24;
+      --teal: #2dd4bf;
+      --coral: #fb7185;
+      --violet: #a78bfa;
+      --danger: #f43f5e;
+      --success: #2dd4bf;
+      --radius: 12px;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      --font-sans: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #17253d 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .app-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Top Header & HUD */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .hud-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hp-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      min-width: 210px;
+    }
+
+    .hp-label {
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .hp-track {
+      flex: 1;
+      height: 12px;
+      background: #09101d;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--teal), var(--accent));
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .hp-fill.hp-warn {
+      background: repeating-linear-gradient(
+        45deg,
+        #f59e0b,
+        #f59e0b 8px,
+        #d97706 8px,
+        #d97706 16px
+      );
+    }
+
+    .hp-fill.hp-low {
+      background: repeating-linear-gradient(
+        -45deg,
+        #fb7185,
+        #fb7185 8px,
+        #e11d48 8px,
+        #e11d48 16px
+      );
+    }
+
+    .hp-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.92rem;
+      min-width: 58px;
+      text-align: right;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: var(--accent);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #0369a1;
+    }
+
+    .btn-gold {
+      background: #92400e;
+      border-color: var(--gold);
+      color: #fef3c7;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: #b45309;
+    }
+
+    .btn-danger {
+      background: #881337;
+      border-color: var(--coral);
+      color: #ffe4e6;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #9f1239;
+    }
+
+    .btn-teal {
+      background: #115e59;
+      border-color: var(--teal);
+      color: #ccfbf1;
+    }
+
+    .btn-teal:hover:not(:disabled) {
+      background: #0f766e;
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.12fr) minmax(300px, 0.88fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Seed & Scenario Strip */
+    .scenario-banner {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+    }
+
+    .scenario-banner strong {
+      color: var(--accent);
+    }
+
+    .seed-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .seed-input {
+      width: 112px;
+      background: #09101d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .badge-teal {
+      background: rgba(45, 212, 191, 0.14);
+      color: var(--teal);
+      border-color: rgba(45, 212, 191, 0.45);
+    }
+
+    .badge-gold {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .badge-violet {
+      background: rgba(167, 139, 250, 0.16);
+      color: var(--violet);
+      border-color: rgba(167, 139, 250, 0.45);
+    }
+
+    .badge-coral {
+      background: rgba(251, 113, 133, 0.16);
+      color: var(--coral);
+      border-color: rgba(251, 113, 133, 0.45);
+    }
+
+    .badge-accent {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    /* 8x8 Maze Board */
+    .maze-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .maze-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+      max-width: 520px;
+      aspect-ratio: 1 / 1;
+      background: #070d18;
+      padding: 8px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      user-select: none;
+    }
+
+    .tile {
+      position: relative;
+      border-radius: 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.75rem, 1.8vw, 1.05rem);
+      font-weight: 700;
+      border: 1px solid #24334d;
+      background: #132036;
+      color: var(--text);
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .tile-wall {
+      background: repeating-linear-gradient(
+        135deg,
+        #1e293b,
+        #1e293b 5px,
+        #0f172a 5px,
+        #0f172a 10px
+      );
+      border-color: #334155;
+      color: #475569;
+      cursor: not-allowed;
+    }
+
+    .tile-open::after {
+      content: "";
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.28);
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .tile-adjacent {
+      cursor: pointer;
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .tile-adjacent:hover {
+      background: #1a3254;
+      transform: scale(0.97);
+    }
+
+    .tile-player {
+      background: #0c4a6e;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      z-index: 2;
+    }
+
+    .tile-player::after {
+      display: none;
+    }
+
+    .tile-station::after,
+    .tile-ghost::after {
+      display: none;
+    }
+
+    .tile-station-next {
+      background: #422006;
+      border: 2px dashed var(--gold);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+      color: #fef3c7;
+    }
+
+    .tile-station-done {
+      background: #0f3d3b;
+      border: 2px solid var(--teal);
+      color: #ccfbf1;
+    }
+
+    .tile-station-locked {
+      background: #1e293b;
+      border: 2px dotted #94a3b8;
+      color: #cbd5e1;
+    }
+
+    .tile-ghost {
+      background: #2e1065;
+      border: 2px solid var(--violet);
+      color: #ede9fe;
+    }
+
+    .tile-sub {
+      font-size: clamp(0.56rem, 1.1vw, 0.68rem);
+      line-height: 1;
+      opacity: 0.95;
+      margin-top: 1px;
+    }
+
+    /* Legend & Controls */
+    .maze-footer {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 40px);
+      grid-template-rows: repeat(2, 36px);
+      gap: 4px;
+    }
+
+    .dpad-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dpad-btn:hover {
+      border-color: var(--accent);
+      background: var(--surface-3);
+    }
+
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 2; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+
+    /* Right Panel: Steps & Clues */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .station-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .station-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .station-row.is-current {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.1);
+    }
+
+    .station-row.is-done {
+      border-color: var(--teal);
+      background: rgba(45, 212, 191, 0.09);
+    }
+
+    .clues-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .clues-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .clue-item {
+      background: #0c1424;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+    }
+
+    .clue-item-wide {
+      grid-column: 1 / -1;
+    }
+
+    .clue-k {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      display: block;
+    }
+
+    .clue-v {
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .log-box {
+      max-height: 145px;
+      overflow-y: auto;
+      background: #09101d;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.81rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-entry {
+      color: var(--text-muted);
+    }
+
+    .log-entry.log-warn { color: var(--gold); }
+    .log-entry.log-bad { color: var(--coral); }
+    .log-entry.log-good { color: var(--teal); }
+
+    /* Modal System */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 18, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 780px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.18rem;
+    }
+
+    .feedback-box {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+      display: none;
+    }
+
+    .feedback-box.is-visible {
+      display: block;
+    }
+
+    .feedback-box.fb-error {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: var(--coral);
+      color: #ffe4e6;
+    }
+
+    .feedback-box.fb-ok {
+      background: rgba(45, 212, 191, 0.14);
+      border-color: var(--teal);
+      color: #ccfbf1;
+    }
+
+    .feedback-box.fb-info {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    /* Station 1 Options */
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .choice-card {
+      text-align: left;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .choice-card:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--surface-3);
+    }
+
+    .choice-card.is-selected {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    /* Station 3 Calculator */
+    .chips-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #0f2942;
+      border: 2px solid var(--accent);
+      color: #e0f2fe;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .chip.is-used {
+      opacity: 0.42;
+      border-style: dashed;
+    }
+
+    .chip.is-active-chip {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+    }
+
+    .formula-box {
+      background: #09101d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .formula-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+    }
+
+    .formula-bar {
+      width: min(360px, 90%);
+      height: 2px;
+      background: var(--text-muted);
+    }
+
+    .slot {
+      min-width: 108px;
+      min-height: 38px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 2px dashed var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .slot.is-target {
+      border-color: var(--gold);
+    }
+
+    .slot.is-filled {
+      border-style: solid;
+      border-color: var(--teal);
+      background: rgba(45, 212, 191, 0.14);
+      color: #ccfbf1;
+      font-weight: 700;
+    }
+
+    /* Station 4 Tables */
+    .tail-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    .table-scroll {
+      max-height: 320px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #09101d;
+      margin-top: 10px;
+    }
+
+    table.lookup-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    table.lookup-tbl th,
+    table.lookup-tbl td {
+      border: 1px solid #1e2d47;
+      padding: 5px 6px;
+      white-space: nowrap;
+    }
+
+    table.lookup-tbl thead th {
+      position: sticky;
+      top: 0;
+      background: #17243b;
+      color: var(--accent);
+      z-index: 2;
+    }
+
+    table.lookup-tbl tbody th {
+      position: sticky;
+      left: 0;
+      background: #142036;
+      color: var(--gold);
+      z-index: 1;
+    }
+
+    .tbl-cell-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: inherit;
+      width: 100%;
+      padding: 4px 5px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .tbl-cell-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .tbl-cell-btn.is-picked {
+      background: var(--accent-strong);
+      color: #ffffff;
+      font-weight: 700;
+      outline: 2px solid var(--gold);
+    }
+
+    /* Station 5 PDF Court */
+    .svg-court-wrap {
+      background: #09101d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 10px 0;
+    }
+
+    .pdf-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+
+    .court-readout {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0 12px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    /* Ghost Options */
+    .ghost-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .ghost-opt-btn {
+      text-align: left;
+      justify-content: flex-start;
+      padding: 10px 14px;
+      font-weight: 500;
+    }
+
+    /* Summary Table */
+    .summary-box {
+      background: #09101d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin: 12px 0;
+      font-size: 0.9rem;
+    }
+
+    .summary-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>🧭 假設檢定迷宮裁決者 <span class="badge badge-accent" id="question-badge">載入中</span></h1>
+        <div class="brand-sub">依序走訪 5 大檢定關卡，躲避或擊退統計幽魂，完成審判！</div>
+      </div>
+      <div class="hud-controls">
+        <div class="hp-box" aria-label="生命值">
+          <span class="hp-label">❤️ HP</span>
+          <div class="hp-track"><div class="hp-fill" id="hp-fill"></div></div>
+          <span class="hp-num" id="hp-num">100 / 100</span>
+        </div>
+        <select id="question-select" class="seed-input" style="width:auto;max-width:210px;" aria-label="切換題目"></select>
+        <button type="button" class="btn" id="btn-retry-question" title="保留目前題目重新開始">🔄 重試本題</button>
+        <button type="button" class="btn btn-primary" id="btn-new-round" title="隨機抽取新題目與新迷宮">🎲 換題開新局</button>
+      </div>
+    </header>
+
+    <div class="scenario-banner" id="scenario-banner"></div>
+
+    <div class="main-grid">
+      <!-- Left Column: Maze -->
+      <section class="card" aria-label="8x8 探索迷宮">
+        <div class="card-header">
+          <h2 class="card-title">🗺️ 8×8 檢定迷宮 <span class="badge badge-teal" id="bfs-badge">BFS ✓</span></h2>
+          <span class="badge badge-gold" id="turn-badge">步數：0</span>
+        </div>
+
+        <div class="seed-bar">
+          <span>迷宮種子碼：</span>
+          <input type="number" id="seed-input" class="seed-input" aria-label="迷宮種子碼" />
+          <button type="button" class="btn" id="btn-apply-seed">套用 / 重玩同種子</button>
+          <button type="button" class="btn" id="btn-random-seed">✨ 隨機新種子</button>
+        </div>
+
+        <div class="maze-wrap">
+          <div class="maze-grid" id="maze-grid" role="grid" aria-label="8乘8迷宮地圖"></div>
+
+          <div class="maze-footer">
+            <div class="legend">
+              <span class="legend-item">🧭 玩家</span>
+              <span class="legend-item">▶①..⑤ 下一關卡</span>
+              <span class="legend-item">✓ 已完成</span>
+              <span class="legend-item">🔒 未解鎖</span>
+              <span class="legend-item">👻 統計幽魂</span>
+            </div>
+            <div class="dpad" aria-label="方向鍵操作">
+              <button type="button" class="dpad-btn dpad-up" data-dir="-1,0" aria-label="向上">↑</button>
+              <button type="button" class="dpad-btn dpad-left" data-dir="0,-1" aria-label="向左">←</button>
+              <button type="button" class="dpad-btn dpad-down" data-dir="1,0" aria-label="向下">↓</button>
+              <button type="button" class="dpad-btn dpad-right" data-dir="0,1" aria-label="向右">→</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Progress & Clues -->
+      <aside class="side-stack">
+        <section class="card" aria-label="關卡進度">
+          <div class="card-header">
+            <h2 class="card-title">🚩 檢定流程進度</h2>
+            <span class="badge badge-accent" id="step-badge">目標：第 1 站</span>
+          </div>
+          <div class="station-list" id="station-list"></div>
+        </section>
+
+        <section class="card" aria-label="線索面板">
+          <div class="card-header">
+            <h2 class="card-title">🔎 線索面板（Clues）</h2>
+            <span class="badge badge-violet" id="ghosts-badge">幽魂剩餘：5</span>
+          </div>
+          <div class="clues-grid" id="clues-grid"></div>
+        </section>
+
+        <section class="card" aria-label="行動日誌">
+          <div class="card-header">
+            <h2 class="card-title">📜 行動紀錄</h2>
+          </div>
+          <div class="log-box" id="log-box" aria-live="polite"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Shared Modal -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-panel" id="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="modal-title">視窗</h3>
+          <div class="brand-sub" id="modal-subtitle"></div>
+        </div>
+        <button type="button" class="btn" id="modal-close-btn">✕ 關閉</button>
+      </div>
+      <div id="modal-body"></div>
+      <div class="feedback-box" id="modal-feedback" role="alert"></div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS_DATA = [{"id":"Q01","who":"學餐便當店","measure":"午間取餐排隊時間","unit":"分鐘","dec":2,"test":"z","h1":"lt","alpha":0.05,"mu0":12,"n":49,"xbar":10.94,"sigma":2.8,"s":null,"rumor_type":"campus_dining","claim":"學餐便當店宣稱重新規劃動線後，午間取餐平均排隊時間已縮短至少於過去的 12.0 分鐘。","se":0.4,"df":48,"stat":-2.65,"crit":-1.644854,"p":0.004025,"decision":"reject","conclusion":"拒絕 H0：有足夠證據支持 H1","lookup_table":{"type":"z","two_tailed":false,"z_abs_rounded":2.65,"row_labels":["0.0","0.1","0.2","0.3","0.4","0.5","0.6","0.7","0.8","0.9","1.0","1.1","1.2","1.3","1.4","1.5","1.6","1.7","1.8","1.9","2.0","2.1","2.2","2.3","2.4","2.5","2.6","2.7","2.8","2.9","3.0","3.1","3.2","3.3","3.4"],"col_labels":[".00",".01",".02",".03",".04",".05",".06",".07",".08",".09"],"upper_tail_matrix":[[0.5,0.496,0.492,0.488,0.484,0.4801,0.4761,0.4721,0.4681,0.4641],[0.4602,0.4562,0.4522,0.4483,0.4443,0.4404,0.4364,0.4325,0.4286,0.4247],[0.4207,0.4168,0.4129,0.409,0.4052,0.4013,0.3974,0.3936,0.3897,0.3859],[0.3821,0.3783,0.3745,0.3707,0.3669,0.3632,0.3594,0.3557,0.352,0.3483],[0.3446,0.3409,0.3372,0.3336,0.33,0.3264,0.3228,0.3192,0.3156,0.3121],[0.3085,0.305,0.3015,0.2981,0.2946,0.2912,0.2877,0.2843,0.281,0.2776],[0.2743,0.2709,0.2676,0.2643,0.2611,0.2578,0.2546,0.2514,0.2483,0.2451],[0.242,0.2389,0.2358,0.2327,0.2296,0.2266,0.2236,0.2206,0.2177,0.2148],[0.2119,0.209,0.2061,0.2033,0.2005,0.1977,0.1949,0.1922,0.1894,0.1867],[0.1841,0.1814,0.1788,0.1762,0.1736,0.1711,0.1685,0.166,0.1635,0.1611],[0.1587,0.1562,0.1539,0.1515,0.1492,0.1469,0.1446,0.1423,0.1401,0.1379],[0.1357,0.1335,0.1314,0.1292,0.1271,0.1251,0.123,0.121,0.119,0.117],[0.1151,0.1131,0.1112,0.1093,0.1075,0.1056,0.1038,0.102,0.1003,0.0985],[0.0968,0.0951,0.0934,0.0918,0.0901,0.0885,0.0869,0.0853,0.0838,0.0823],[0.0808,0.0793,0.0778,0.0764,0.0749,0.0735,0.0721,0.0708,0.0694,0.0681],[0.0668,0.0655,0.0643,0.063,0.0618,0.0606,0.0594,0.0582,0.0571,0.0559],[0.0548,0.0537,0.0526,0.0516,0.0505,0.0495,0.0485,0.0475,0.0465,0.0455],[0.0446,0.0436,0.0427,0.0418,0.0409,0.0401,0.0392,0.0384,0.0375,0.0367],[0.0359,0.0351,0.0344,0.0336,0.0329,0.0322,0.0314,0.0307,0.0301,0.0294],[0.0287,0.0281,0.0274,0.0268,0.0262,0.0256,0.025,0.0244,0.0239,0.0233],[0.0228,0.0222,0.0217,0.0212,0.0207,0.0202,0.0197,0.0192,0.0188,0.0183],[0.0179,0.0174,0.017,0.0166,0.0162,0.0158,0.0154,0.015,0.0146,0.0143],[0.0139,0.0136,0.0132,0.0129,0.0125,0.0122,0.0119,0.0116,0.0113,0.011],[0.0107,0.0104,0.0102,0.0099,0.0096,0.0094,0.0091,0.0089,0.0087,0.0084],[0.0082,0.008,0.0078,0.0075,0.0073,0.0071,0.0069,0.0068,0.0066,0.0064],[0.0062,0.006,0.0059,0.0057,0.0055,0.0054,0.0052,0.0051,0.0049,0.0048],[0.0047,0.0045,0.0044,0.0043,0.0041,0.004,0.0039,0.0038,0.0037,0.0036],[0.0035,0.0034,0.0033,0.0032,0.0031,0.003,0.0029,0.0028,0.0027,0.0026],[0.0026,0.0025,0.0024,0.0023,0.0023,0.0022,0.0021,0.0021,0.002,0.0019],[0.0019,0.0018,0.0018,0.0017,0.0016,0.0016,0.0015,0.0015,0.0014,0.0014],[0.0013,0.0013,0.0013,0.0012,0.0012,0.0011,0.0011,0.0011,0.001,0.001],[0.001,0.0009,0.0009,0.0009,0.0008,0.0008,0.0008,0.0008,0.0007,0.0007],[0.0007,0.0007,0.0006,0.0006,0.0006,0.0006,0.0006,0.0005,0.0005,0.0005],[0.0005,0.0005,0.0005,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0003],[0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0002]],"target_row_idx":26,"target_col_idx":5,"target_one_tail_p":0.004,"target_p":0.004},"pdf_curve":{"x_min":-4,"x_max":4,"points":[{"x":-4,"y":0.000134},{"x":-3.95,"y":0.000163},{"x":-3.9,"y":0.000199},{"x":-3.85,"y":0.000241},{"x":-3.8,"y":0.000292},{"x":-3.75,"y":0.000353},{"x":-3.7,"y":0.000425},{"x":-3.65,"y":0.00051},{"x":-3.6,"y":0.000612},{"x":-3.55,"y":0.000732},{"x":-3.5,"y":0.000873},{"x":-3.45,"y":0.001038},{"x":-3.4,"y":0.001232},{"x":-3.35,"y":0.001459},{"x":-3.3,"y":0.001723},{"x":-3.25,"y":0.002029},{"x":-3.2,"y":0.002384},{"x":-3.15,"y":0.002794},{"x":-3.1,"y":0.003267},{"x":-3.05,"y":0.00381},{"x":-3,"y":0.004432},{"x":-2.95,"y":0.005143},{"x":-2.9,"y":0.005953},{"x":-2.85,"y":0.006873},{"x":-2.8,"y":0.007915},{"x":-2.75,"y":0.009094},{"x":-2.7,"y":0.010421},{"x":-2.65,"y":0.011912},{"x":-2.6,"y":0.013583},{"x":-2.55,"y":0.015449},{"x":-2.5,"y":0.017528},{"x":-2.45,"y":0.019837},{"x":-2.4,"y":0.022395},{"x":-2.35,"y":0.025218},{"x":-2.3,"y":0.028327},{"x":-2.25,"y":0.03174},{"x":-2.2,"y":0.035475},{"x":-2.15,"y":0.03955},{"x":-2.1,"y":0.043984},{"x":-2.05,"y":0.048792},{"x":-2,"y":0.053991},{"x":-1.95,"y":0.059595},{"x":-1.9,"y":0.065616},{"x":-1.85,"y":0.072065},{"x":-1.8,"y":0.07895},{"x":-1.75,"y":0.086277},{"x":-1.7,"y":0.094049},{"x":-1.65,"y":0.102265},{"x":-1.6,"y":0.110921},{"x":-1.55,"y":0.120009},{"x":-1.5,"y":0.129518},{"x":-1.45,"y":0.139431},{"x":-1.4,"y":0.149727},{"x":-1.35,"y":0.160383},{"x":-1.3,"y":0.171369},{"x":-1.25,"y":0.182649},{"x":-1.2,"y":0.194186},{"x":-1.15,"y":0.205936},{"x":-1.1,"y":0.217852},{"x":-1.05,"y":0.229882},{"x":-1,"y":0.241971},{"x":-0.95,"y":0.254059},{"x":-0.9,"y":0.266085},{"x":-0.85,"y":0.277985},{"x":-0.8,"y":0.289692},{"x":-0.75,"y":0.301137},{"x":-0.7,"y":0.312254},{"x":-0.65,"y":0.322972},{"x":-0.6,"y":0.333225},{"x":-0.55,"y":0.342944},{"x":-0.5,"y":0.352065},{"x":-0.45,"y":0.360527},{"x":-0.4,"y":0.36827},{"x":-0.35,"y":0.37524},{"x":-0.3,"y":0.381388},{"x":-0.25,"y":0.386668},{"x":-0.2,"y":0.391043},{"x":-0.15,"y":0.394479},{"x":-0.1,"y":0.396953},{"x":-0.05,"y":0.398444},{"x":0,"y":0.398942},{"x":0.05,"y":0.398444},{"x":0.1,"y":0.396953},{"x":0.15,"y":0.394479},{"x":0.2,"y":0.391043},{"x":0.25,"y":0.386668},{"x":0.3,"y":0.381388},{"x":0.35,"y":0.37524},{"x":0.4,"y":0.36827},{"x":0.45,"y":0.360527},{"x":0.5,"y":0.352065},{"x":0.55,"y":0.342944},{"x":0.6,"y":0.333225},{"x":0.65,"y":0.322972},{"x":0.7,"y":0.312254},{"x":0.75,"y":0.301137},{"x":0.8,"y":0.289692},{"x":0.85,"y":0.277985},{"x":0.9,"y":0.266085},{"x":0.95,"y":0.254059},{"x":1,"y":0.241971},{"x":1.05,"y":0.229882},{"x":1.1,"y":0.217852},{"x":1.15,"y":0.205936},{"x":1.2,"y":0.194186},{"x":1.25,"y":0.182649},{"x":1.3,"y":0.171369},{"x":1.35,"y":0.160383},{"x":1.4,"y":0.149727},{"x":1.45,"y":0.139431},{"x":1.5,"y":0.129518},{"x":1.55,"y":0.120009},{"x":1.6,"y":0.110921},{"x":1.65,"y":0.102265},{"x":1.7,"y":0.094049},{"x":1.75,"y":0.086277},{"x":1.8,"y":0.07895},{"x":1.85,"y":0.072065},{"x":1.9,"y":0.065616},{"x":1.95,"y":0.059595},{"x":2,"y":0.053991},{"x":2.05,"y":0.048792},{"x":2.1,"y":0.043984},{"x":2.15,"y":0.03955},{"x":2.2,"y":0.035475},{"x":2.25,"y":0.03174},{"x":2.3,"y":0.028327},{"x":2.35,"y":0.025218},{"x":2.4,"y":0.022395},{"x":2.45,"y":0.019837},{"x":2.5,"y":0.017528},{"x":2.55,"y":0.015449},{"x":2.6,"y":0.013583},{"x":2.65,"y":0.011912},{"x":2.7,"y":0.010421},{"x":2.75,"y":0.009094},{"x":2.8,"y":0.007915},{"x":2.85,"y":0.006873},{"x":2.9,"y":0.005953},{"x":2.95,"y":0.005143},{"x":3,"y":0.004432},{"x":3.05,"y":0.00381},{"x":3.1,"y":0.003267},{"x":3.15,"y":0.002794},{"x":3.2,"y":0.002384},{"x":3.25,"y":0.002029},{"x":3.3,"y":0.001723},{"x":3.35,"y":0.001459},{"x":3.4,"y":0.001232},{"x":3.45,"y":0.001038},{"x":3.5,"y":0.000873},{"x":3.55,"y":0.000732},{"x":3.6,"y":0.000612},{"x":3.65,"y":0.00051},{"x":3.7,"y":0.000425},{"x":3.75,"y":0.000353},{"x":3.8,"y":0.000292},{"x":3.85,"y":0.000241},{"x":3.9,"y":0.000199},{"x":3.95,"y":0.000163},{"x":4,"y":0.000134}],"crit_cutoffs":[-1.644854],"stat":-2.65}},{"id":"Q02","who":"校門口手搖飲店","measure":"尖峰時段點餐等待時間","unit":"分鐘","dec":2,"test":"t","h1":"gt","alpha":0.05,"mu0":5,"n":25,"xbar":5.27,"sigma":null,"s":1.5,"rumor_type":"campus_beverage","claim":"校園論壇貼文抱怨校門口手搖飲店近期尖峰時段出杯變慢，平均等待時間大於店家公告的 5.0 分鐘。","se":0.3,"df":24,"stat":0.9,"crit":1.710882,"p":0.188531,"decision":"keep","conclusion":"不拒絕 H0：沒有足夠證據拒絕 H0","lookup_table":{"type":"t","df":24,"two_tailed":false,"t_abs_rounded":0.9,"rows":[{"t_abs":0.53,"p_one_tail":0.3005,"p_two_tail":0.601,"is_target":false},{"t_abs":0.68,"p_one_tail":0.2515,"p_two_tail":0.503,"is_target":false},{"t_abs":0.86,"p_one_tail":0.1991,"p_two_tail":0.3983,"is_target":false},{"t_abs":0.9,"p_one_tail":0.1885,"p_two_tail":0.3771,"is_target":true},{"t_abs":1.06,"p_one_tail":0.1498,"p_two_tail":0.2997,"is_target":false},{"t_abs":1.32,"p_one_tail":0.0996,"p_two_tail":0.1993,"is_target":false},{"t_abs":1.71,"p_one_tail":0.0501,"p_two_tail":0.1002,"is_target":false},{"t_abs":2.06,"p_one_tail":0.0252,"p_two_tail":0.0504,"is_target":false},{"t_abs":2.49,"p_one_tail":0.01,"p_two_tail":0.0201,"is_target":false},{"t_abs":2.8,"p_one_tail":0.005,"p_two_tail":0.0099,"is_target":false},{"t_abs":3.09,"p_one_tail":0.0025,"p_two_tail":0.005,"is_target":false},{"t_abs":3.47,"p_one_tail":0.001,"p_two_tail":0.002,"is_target":false},{"t_abs":3.75,"p_one_tail":0.0005,"p_two_tail":0.001,"is_target":false}],"target_one_tail_p":0.1885,"target_p":0.1885},"pdf_curve":{"x_min":-4,"x_max":4,"points":[{"x":-4,"y":0.000666},{"x":-3.95,"y":0.000754},{"x":-3.9,"y":0.000854},{"x":-3.85,"y":0.000967},{"x":-3.8,"y":0.001095},{"x":-3.75,"y":0.001238},{"x":-3.7,"y":0.0014},{"x":-3.65,"y":0.001583},{"x":-3.6,"y":0.001788},{"x":-3.55,"y":0.002019},{"x":-3.5,"y":0.002279},{"x":-3.45,"y":0.00257},{"x":-3.4,"y":0.002897},{"x":-3.35,"y":0.003264},{"x":-3.3,"y":0.003675},{"x":-3.25,"y":0.004135},{"x":-3.2,"y":0.004649},{"x":-3.15,"y":0.005223},{"x":-3.1,"y":0.005864},{"x":-3.05,"y":0.006578},{"x":-3,"y":0.007372},{"x":-2.95,"y":0.008256},{"x":-2.9,"y":0.009237},{"x":-2.85,"y":0.010326},{"x":-2.8,"y":0.011531},{"x":-2.75,"y":0.012864},{"x":-2.7,"y":0.014337},{"x":-2.65,"y":0.015961},{"x":-2.6,"y":0.01775},{"x":-2.55,"y":0.019717},{"x":-2.5,"y":0.021876},{"x":-2.45,"y":0.024242},{"x":-2.4,"y":0.02683},{"x":-2.35,"y":0.029656},{"x":-2.3,"y":0.032737},{"x":-2.25,"y":0.036088},{"x":-2.2,"y":0.039727},{"x":-2.15,"y":0.04367},{"x":-2.1,"y":0.047933},{"x":-2.05,"y":0.052533},{"x":-2,"y":0.057485},{"x":-1.95,"y":0.062803},{"x":-1.9,"y":0.068501},{"x":-1.85,"y":0.074592},{"x":-1.8,"y":0.081085},{"x":-1.75,"y":0.087989},{"x":-1.7,"y":0.095311},{"x":-1.65,"y":0.103054},{"x":-1.6,"y":0.111219},{"x":-1.55,"y":0.119802},{"x":-1.5,"y":0.128799},{"x":-1.45,"y":0.138198},{"x":-1.4,"y":0.147986},{"x":-1.35,"y":0.158143},{"x":-1.3,"y":0.168646},{"x":-1.25,"y":0.179468},{"x":-1.2,"y":0.190574},{"x":-1.15,"y":0.201928},{"x":-1.1,"y":0.213485},{"x":-1.05,"y":0.225199},{"x":-1,"y":0.237016},{"x":-0.95,"y":0.248881},{"x":-0.9,"y":0.260731},{"x":-0.85,"y":0.272504},{"x":-0.8,"y":0.284131},{"x":-0.75,"y":0.295543},{"x":-0.7,"y":0.306668},{"x":-0.65,"y":0.317433},{"x":-0.6,"y":0.327765},{"x":-0.55,"y":0.337591},{"x":-0.5,"y":0.346842},{"x":-0.45,"y":0.355447},{"x":-0.4,"y":0.363343},{"x":-0.35,"y":0.370467},{"x":-0.3,"y":0.376763},{"x":-0.25,"y":0.382181},{"x":-0.2,"y":0.386676},{"x":-0.15,"y":0.390212},{"x":-0.1,"y":0.392759},{"x":-0.05,"y":0.394296},{"x":0,"y":0.394809},{"x":0.05,"y":0.394296},{"x":0.1,"y":0.392759},{"x":0.15,"y":0.390212},{"x":0.2,"y":0.386676},{"x":0.25,"y":0.382181},{"x":0.3,"y":0.376763},{"x":0.35,"y":0.370467},{"x":0.4,"y":0.363343},{"x":0.45,"y":0.355447},{"x":0.5,"y":0.346842},{"x":0.55,"y":0.337591},{"x":0.6,"y":0.327765},{"x":0.65,"y":0.317433},{"x":0.7,"y":0.306668},{"x":0.75,"y":0.295543},{"x":0.8,"y":0.284131},{"x":0.85,"y":0.272504},{"x":0.9,"y":0.260731},{"x":0.95,"y":0.248881},{"x":1,"y":0.237016},{"x":1.05,"y":0.225199},{"x":1.1,"y":0.213485},{"x":1.15,"y":0.201928},{"x":1.2,"y":0.190574},{"x":1.25,"y":0.179468},{"x":1.3,"y":0.168646},{"x":1.35,"y":0.158143},{"x":1.4,"y":0.147986},{"x":1.45,"y":0.138198},{"x":1.5,"y":0.128799},{"x":1.55,"y":0.119802},{"x":1.6,"y":0.111219},{"x":1.65,"y":0.103054},{"x":1.7,"y":0.095311},{"x":1.75,"y":0.087989},{"x":1.8,"y":0.081085},{"x":1.85,"y":0.074592},{"x":1.9,"y":0.068501},{"x":1.95,"y":0.062803},{"x":2,"y":0.057485},{"x":2.05,"y":0.052533},{"x":2.1,"y":0.047933},{"x":2.15,"y":0.04367},{"x":2.2,"y":0.039727},{"x":2.25,"y":0.036088},{"x":2.3,"y":0.032737},{"x":2.35,"y":0.029656},{"x":2.4,"y":0.02683},{"x":2.45,"y":0.024242},{"x":2.5,"y":0.021876},{"x":2.55,"y":0.019717},{"x":2.6,"y":0.01775},{"x":2.65,"y":0.015961},{"x":2.7,"y":0.014337},{"x":2.75,"y":0.012864},{"x":2.8,"y":0.011531},{"x":2.85,"y":0.010326},{"x":2.9,"y":0.009237},{"x":2.95,"y":0.008256},{"x":3,"y":0.007372},{"x":3.05,"y":0.006578},{"x":3.1,"y":0.005864},{"x":3.15,"y":0.005223},{"x":3.2,"y":0.004649},{"x":3.25,"y":0.004135},{"x":3.3,"y":0.003675},{"x":3.35,"y":0.003264},{"x":3.4,"y":0.002897},{"x":3.45,"y":0.00257},{"x":3.5,"y":0.002279},{"x":3.55,"y":0.002019},{"x":3.6,"y":0.001788},{"x":3.65,"y":0.001583},{"x":3.7,"y":0.0014},{"x":3.75,"y":0.001238},{"x":3.8,"y":0.001095},{"x":3.85,"y":0.000967},{"x":3.9,"y":0.000854},{"x":3.95,"y":0.000754},{"x":4,"y":0.000666}],"crit_cutoffs":[1.710882],"stat":0.9}},{"id":"Q03","who":"圖書館自習室","measure":"學生單次入館自習時數","unit":"小時","dec":2,"test":"z","h1":"ne","alpha":0.05,"mu0":3.2,"n":64,"xbar":3.68,"sigma":2,"s":null,"rumor_type":"campus_study","claim":"學生會學習環境調查想知道本學期學生單次入館平均自習時數，是否已與往年紀錄的 3.2 小時不同。","se":0.25,"df":63,"stat":1.92,"crit":1.959964,"p":0.054858,"decision":"keep","conclusion":"不拒絕 H0：沒有足夠證據拒絕 H0","lookup_table":{"type":"z","two_tailed":true,"z_abs_rounded":1.92,"row_labels":["0.0","0.1","0.2","0.3","0.4","0.5","0.6","0.7","0.8","0.9","1.0","1.1","1.2","1.3","1.4","1.5","1.6","1.7","1.8","1.9","2.0","2.1","2.2","2.3","2.4","2.5","2.6","2.7","2.8","2.9","3.0","3.1","3.2","3.3","3.4"],"col_labels":[".00",".01",".02",".03",".04",".05",".06",".07",".08",".09"],"upper_tail_matrix":[[0.5,0.496,0.492,0.488,0.484,0.4801,0.4761,0.4721,0.4681,0.4641],[0.4602,0.4562,0.4522,0.4483,0.4443,0.4404,0.4364,0.4325,0.4286,0.4247],[0.4207,0.4168,0.4129,0.409,0.4052,0.4013,0.3974,0.3936,0.3897,0.3859],[0.3821,0.3783,0.3745,0.3707,0.3669,0.3632,0.3594,0.3557,0.352,0.3483],[0.3446,0.3409,0.3372,0.3336,0.33,0.3264,0.3228,0.3192,0.3156,0.3121],[0.3085,0.305,0.3015,0.2981,0.2946,0.2912,0.2877,0.2843,0.281,0.2776],[0.2743,0.2709,0.2676,0.2643,0.2611,0.2578,0.2546,0.2514,0.2483,0.2451],[0.242,0.2389,0.2358,0.2327,0.2296,0.2266,0.2236,0.2206,0.2177,0.2148],[0.2119,0.209,0.2061,0.2033,0.2005,0.1977,0.1949,0.1922,0.1894,0.1867],[0.1841,0.1814,0.1788,0.1762,0.1736,0.1711,0.1685,0.166,0.1635,0.1611],[0.1587,0.1562,0.1539,0.1515,0.1492,0.1469,0.1446,0.1423,0.1401,0.1379],[0.1357,0.1335,0.1314,0.1292,0.1271,0.1251,0.123,0.121,0.119,0.117],[0.1151,0.1131,0.1112,0.1093,0.1075,0.1056,0.1038,0.102,0.1003,0.0985],[0.0968,0.0951,0.0934,0.0918,0.0901,0.0885,0.0869,0.0853,0.0838,0.0823],[0.0808,0.0793,0.0778,0.0764,0.0749,0.0735,0.0721,0.0708,0.0694,0.0681],[0.0668,0.0655,0.0643,0.063,0.0618,0.0606,0.0594,0.0582,0.0571,0.0559],[0.0548,0.0537,0.0526,0.0516,0.0505,0.0495,0.0485,0.0475,0.0465,0.0455],[0.0446,0.0436,0.0427,0.0418,0.0409,0.0401,0.0392,0.0384,0.0375,0.0367],[0.0359,0.0351,0.0344,0.0336,0.0329,0.0322,0.0314,0.0307,0.0301,0.0294],[0.0287,0.0281,0.0274,0.0268,0.0262,0.0256,0.025,0.0244,0.0239,0.0233],[0.0228,0.0222,0.0217,0.0212,0.0207,0.0202,0.0197,0.0192,0.0188,0.0183],[0.0179,0.0174,0.017,0.0166,0.0162,0.0158,0.0154,0.015,0.0146,0.0143],[0.0139,0.0136,0.0132,0.0129,0.0125,0.0122,0.0119,0.0116,0.0113,0.011],[0.0107,0.0104,0.0102,0.0099,0.0096,0.0094,0.0091,0.0089,0.0087,0.0084],[0.0082,0.008,0.0078,0.0075,0.0073,0.0071,0.0069,0.0068,0.0066,0.0064],[0.0062,0.006,0.0059,0.0057,0.0055,0.0054,0.0052,0.0051,0.0049,0.0048],[0.0047,0.0045,0.0044,0.0043,0.0041,0.004,0.0039,0.0038,0.0037,0.0036],[0.0035,0.0034,0.0033,0.0032,0.0031,0.003,0.0029,0.0028,0.0027,0.0026],[0.0026,0.0025,0.0024,0.0023,0.0023,0.0022,0.0021,0.0021,0.002,0.0019],[0.0019,0.0018,0.0018,0.0017,0.0016,0.0016,0.0015,0.0015,0.0014,0.0014],[0.0013,0.0013,0.0013,0.0012,0.0012,0.0011,0.0011,0.0011,0.001,0.001],[0.001,0.0009,0.0009,0.0009,0.0008,0.0008,0.0008,0.0008,0.0007,0.0007],[0.0007,0.0007,0.0006,0.0006,0.0006,0.0006,0.0006,0.0005,0.0005,0.0005],[0.0005,0.0005,0.0005,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0003],[0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0002]],"target_row_idx":19,"target_col_idx":2,"target_one_tail_p":0.0274,"target_p":0.0548},"pdf_curve":{"x_min":-4,"x_max":4,"points":[{"x":-4,"y":0.000134},{"x":-3.95,"y":0.000163},{"x":-3.9,"y":0.000199},{"x":-3.85,"y":0.000241},{"x":-3.8,"y":0.000292},{"x":-3.75,"y":0.000353},{"x":-3.7,"y":0.000425},{"x":-3.65,"y":0.00051},{"x":-3.6,"y":0.000612},{"x":-3.55,"y":0.000732},{"x":-3.5,"y":0.000873},{"x":-3.45,"y":0.001038},{"x":-3.4,"y":0.001232},{"x":-3.35,"y":0.001459},{"x":-3.3,"y":0.001723},{"x":-3.25,"y":0.002029},{"x":-3.2,"y":0.002384},{"x":-3.15,"y":0.002794},{"x":-3.1,"y":0.003267},{"x":-3.05,"y":0.00381},{"x":-3,"y":0.004432},{"x":-2.95,"y":0.005143},{"x":-2.9,"y":0.005953},{"x":-2.85,"y":0.006873},{"x":-2.8,"y":0.007915},{"x":-2.75,"y":0.009094},{"x":-2.7,"y":0.010421},{"x":-2.65,"y":0.011912},{"x":-2.6,"y":0.013583},{"x":-2.55,"y":0.015449},{"x":-2.5,"y":0.017528},{"x":-2.45,"y":0.019837},{"x":-2.4,"y":0.022395},{"x":-2.35,"y":0.025218},{"x":-2.3,"y":0.028327},{"x":-2.25,"y":0.03174},{"x":-2.2,"y":0.035475},{"x":-2.15,"y":0.03955},{"x":-2.1,"y":0.043984},{"x":-2.05,"y":0.048792},{"x":-2,"y":0.053991},{"x":-1.95,"y":0.059595},{"x":-1.9,"y":0.065616},{"x":-1.85,"y":0.072065},{"x":-1.8,"y":0.07895},{"x":-1.75,"y":0.086277},{"x":-1.7,"y":0.094049},{"x":-1.65,"y":0.102265},{"x":-1.6,"y":0.110921},{"x":-1.55,"y":0.120009},{"x":-1.5,"y":0.129518},{"x":-1.45,"y":0.139431},{"x":-1.4,"y":0.149727},{"x":-1.35,"y":0.160383},{"x":-1.3,"y":0.171369},{"x":-1.25,"y":0.182649},{"x":-1.2,"y":0.194186},{"x":-1.15,"y":0.205936},{"x":-1.1,"y":0.217852},{"x":-1.05,"y":0.229882},{"x":-1,"y":0.241971},{"x":-0.95,"y":0.254059},{"x":-0.9,"y":0.266085},{"x":-0.85,"y":0.277985},{"x":-0.8,"y":0.289692},{"x":-0.75,"y":0.301137},{"x":-0.7,"y":0.312254},{"x":-0.65,"y":0.322972},{"x":-0.6,"y":0.333225},{"x":-0.55,"y":0.342944},{"x":-0.5,"y":0.352065},{"x":-0.45,"y":0.360527},{"x":-0.4,"y":0.36827},{"x":-0.35,"y":0.37524},{"x":-0.3,"y":0.381388},{"x":-0.25,"y":0.386668},{"x":-0.2,"y":0.391043},{"x":-0.15,"y":0.394479},{"x":-0.1,"y":0.396953},{"x":-0.05,"y":0.398444},{"x":0,"y":0.398942},{"x":0.05,"y":0.398444},{"x":0.1,"y":0.396953},{"x":0.15,"y":0.394479},{"x":0.2,"y":0.391043},{"x":0.25,"y":0.386668},{"x":0.3,"y":0.381388},{"x":0.35,"y":0.37524},{"x":0.4,"y":0.36827},{"x":0.45,"y":0.360527},{"x":0.5,"y":0.352065},{"x":0.55,"y":0.342944},{"x":0.6,"y":0.333225},{"x":0.65,"y":0.322972},{"x":0.7,"y":0.312254},{"x":0.75,"y":0.301137},{"x":0.8,"y":0.289692},{"x":0.85,"y":0.277985},{"x":0.9,"y":0.266085},{"x":0.95,"y":0.254059},{"x":1,"y":0.241971},{"x":1.05,"y":0.229882},{"x":1.1,"y":0.217852},{"x":1.15,"y":0.205936},{"x":1.2,"y":0.194186},{"x":1.25,"y":0.182649},{"x":1.3,"y":0.171369},{"x":1.35,"y":0.160383},{"x":1.4,"y":0.149727},{"x":1.45,"y":0.139431},{"x":1.5,"y":0.129518},{"x":1.55,"y":0.120009},{"x":1.6,"y":0.110921},{"x":1.65,"y":0.102265},{"x":1.7,"y":0.094049},{"x":1.75,"y":0.086277},{"x":1.8,"y":0.07895},{"x":1.85,"y":0.072065},{"x":1.9,"y":0.065616},{"x":1.95,"y":0.059595},{"x":2,"y":0.053991},{"x":2.05,"y":0.048792},{"x":2.1,"y":0.043984},{"x":2.15,"y":0.03955},{"x":2.2,"y":0.035475},{"x":2.25,"y":0.03174},{"x":2.3,"y":0.028327},{"x":2.35,"y":0.025218},{"x":2.4,"y":0.022395},{"x":2.45,"y":0.019837},{"x":2.5,"y":0.017528},{"x":2.55,"y":0.015449},{"x":2.6,"y":0.013583},{"x":2.65,"y":0.011912},{"x":2.7,"y":0.010421},{"x":2.75,"y":0.009094},{"x":2.8,"y":0.007915},{"x":2.85,"y":0.006873},{"x":2.9,"y":0.005953},{"x":2.95,"y":0.005143},{"x":3,"y":0.004432},{"x":3.05,"y":0.00381},{"x":3.1,"y":0.003267},{"x":3.15,"y":0.002794},{"x":3.2,"y":0.002384},{"x":3.25,"y":0.002029},{"x":3.3,"y":0.001723},{"x":3.35,"y":0.001459},{"x":3.4,"y":0.001232},{"x":3.45,"y":0.001038},{"x":3.5,"y":0.000873},{"x":3.55,"y":0.000732},{"x":3.6,"y":0.000612},{"x":3.65,"y":0.00051},{"x":3.7,"y":0.000425},{"x":3.75,"y":0.000353},{"x":3.8,"y":0.000292},{"x":3.85,"y":0.000241},{"x":3.9,"y":0.000199},{"x":3.95,"y":0.000163},{"x":4,"y":0.000134}],"crit_cutoffs":[-1.959964,1.959964],"stat":1.92}},{"id":"Q04","who":"校園公車接駁站","measure":"班車實際發車間隔","unit":"分鐘","dec":2,"test":"t","h1":"lt","alpha":0.05,"mu0":15,"n":16,"xbar":14.08,"sigma":null,"s":2,"rumor_type":"campus_transit","claim":"宿舍群組傳聞接駁車調整班表後，實際平均發車間隔已縮短至小於表定的 15.0 分鐘。","se":0.5,"df":15,"stat":-1.84,"crit":-1.75305,"p":0.04282,"decision":"reject","conclusion":"拒絕 H0：有足夠證據支持 H1","lookup_table":{"type":"t","df":15,"two_tailed":false,"t_abs_rounded":1.84,"rows":[{"t_abs":0.54,"p_one_tail":0.2986,"p_two_tail":0.5971,"is_target":false},{"t_abs":0.69,"p_one_tail":0.2504,"p_two_tail":0.5007,"is_target":false},{"t_abs":0.87,"p_one_tail":0.199,"p_two_tail":0.398,"is_target":false},{"t_abs":1.07,"p_one_tail":0.1508,"p_two_tail":0.3015,"is_target":false},{"t_abs":1.34,"p_one_tail":0.1001,"p_two_tail":0.2002,"is_target":false},{"t_abs":1.75,"p_one_tail":0.0503,"p_two_tail":0.1005,"is_target":false},{"t_abs":1.84,"p_one_tail":0.0428,"p_two_tail":0.0856,"is_target":true},{"t_abs":2.13,"p_one_tail":0.0251,"p_two_tail":0.0501,"is_target":false},{"t_abs":2.6,"p_one_tail":0.01,"p_two_tail":0.0201,"is_target":false},{"t_abs":2.95,"p_one_tail":0.005,"p_two_tail":0.0099,"is_target":false},{"t_abs":3.29,"p_one_tail":0.0025,"p_two_tail":0.005,"is_target":false},{"t_abs":3.73,"p_one_tail":0.001,"p_two_tail":0.002,"is_target":false},{"t_abs":4.07,"p_one_tail":0.0005,"p_two_tail":0.001,"is_target":false}],"target_one_tail_p":0.0428,"target_p":0.0428},"pdf_curve":{"x_min":-4,"x_max":4,"points":[{"x":-4,"y":0.001179},{"x":-3.95,"y":0.001307},{"x":-3.9,"y":0.001449},{"x":-3.85,"y":0.001607},{"x":-3.8,"y":0.001782},{"x":-3.75,"y":0.001976},{"x":-3.7,"y":0.002191},{"x":-3.65,"y":0.002429},{"x":-3.6,"y":0.002692},{"x":-3.55,"y":0.002984},{"x":-3.5,"y":0.003307},{"x":-3.45,"y":0.003665},{"x":-3.4,"y":0.004061},{"x":-3.35,"y":0.004498},{"x":-3.3,"y":0.004981},{"x":-3.25,"y":0.005515},{"x":-3.2,"y":0.006105},{"x":-3.15,"y":0.006756},{"x":-3.1,"y":0.007473},{"x":-3.05,"y":0.008264},{"x":-3,"y":0.009135},{"x":-2.95,"y":0.010094},{"x":-2.9,"y":0.011148},{"x":-2.85,"y":0.012306},{"x":-2.8,"y":0.013578},{"x":-2.75,"y":0.014973},{"x":-2.7,"y":0.016502},{"x":-2.65,"y":0.018175},{"x":-2.6,"y":0.020005},{"x":-2.55,"y":0.022004},{"x":-2.5,"y":0.024184},{"x":-2.45,"y":0.026561},{"x":-2.4,"y":0.029147},{"x":-2.35,"y":0.031957},{"x":-2.3,"y":0.035007},{"x":-2.25,"y":0.038311},{"x":-2.2,"y":0.041886},{"x":-2.15,"y":0.045748},{"x":-2.1,"y":0.049912},{"x":-2.05,"y":0.054393},{"x":-2,"y":0.059208},{"x":-1.95,"y":0.06437},{"x":-1.9,"y":0.069893},{"x":-1.85,"y":0.075791},{"x":-1.8,"y":0.082075},{"x":-1.75,"y":0.088753},{"x":-1.7,"y":0.095835},{"x":-1.65,"y":0.103325},{"x":-1.6,"y":0.111227},{"x":-1.55,"y":0.11954},{"x":-1.5,"y":0.128261},{"x":-1.45,"y":0.137382},{"x":-1.4,"y":0.146893},{"x":-1.35,"y":0.156777},{"x":-1.3,"y":0.167015},{"x":-1.25,"y":0.177582},{"x":-1.2,"y":0.188449},{"x":-1.15,"y":0.199579},{"x":-1.1,"y":0.210932},{"x":-1.05,"y":0.222465},{"x":-1,"y":0.234125},{"x":-0.95,"y":0.245858},{"x":-0.9,"y":0.257604},{"x":-0.85,"y":0.269299},{"x":-0.8,"y":0.280875},{"x":-0.75,"y":0.292262},{"x":-0.7,"y":0.303386},{"x":-0.65,"y":0.314173},{"x":-0.6,"y":0.324547},{"x":-0.55,"y":0.334432},{"x":-0.5,"y":0.343755},{"x":-0.45,"y":0.352442},{"x":-0.4,"y":0.360424},{"x":-0.35,"y":0.367636},{"x":-0.3,"y":0.374019},{"x":-0.25,"y":0.379517},{"x":-0.2,"y":0.384083},{"x":-0.15,"y":0.387677},{"x":-0.1,"y":0.390267},{"x":-0.05,"y":0.39183},{"x":0,"y":0.392353},{"x":0.05,"y":0.39183},{"x":0.1,"y":0.390267},{"x":0.15,"y":0.387677},{"x":0.2,"y":0.384083},{"x":0.25,"y":0.379517},{"x":0.3,"y":0.374019},{"x":0.35,"y":0.367636},{"x":0.4,"y":0.360424},{"x":0.45,"y":0.352442},{"x":0.5,"y":0.343755},{"x":0.55,"y":0.334432},{"x":0.6,"y":0.324547},{"x":0.65,"y":0.314173},{"x":0.7,"y":0.303386},{"x":0.75,"y":0.292262},{"x":0.8,"y":0.280875},{"x":0.85,"y":0.269299},{"x":0.9,"y":0.257604},{"x":0.95,"y":0.245858},{"x":1,"y":0.234125},{"x":1.05,"y":0.222465},{"x":1.1,"y":0.210932},{"x":1.15,"y":0.199579},{"x":1.2,"y":0.188449},{"x":1.25,"y":0.177582},{"x":1.3,"y":0.167015},{"x":1.35,"y":0.156777},{"x":1.4,"y":0.146893},{"x":1.45,"y":0.137382},{"x":1.5,"y":0.128261},{"x":1.55,"y":0.11954},{"x":1.6,"y":0.111227},{"x":1.65,"y":0.103325},{"x":1.7,"y":0.095835},{"x":1.75,"y":0.088753},{"x":1.8,"y":0.082075},{"x":1.85,"y":0.075791},{"x":1.9,"y":0.069893},{"x":1.95,"y":0.06437},{"x":2,"y":0.059208},{"x":2.05,"y":0.054393},{"x":2.1,"y":0.049912},{"x":2.15,"y":0.045748},{"x":2.2,"y":0.041886},{"x":2.25,"y":0.038311},{"x":2.3,"y":0.035007},{"x":2.35,"y":0.031957},{"x":2.4,"y":0.029147},{"x":2.45,"y":0.026561},{"x":2.5,"y":0.024184},{"x":2.55,"y":0.022004},{"x":2.6,"y":0.020005},{"x":2.65,"y":0.018175},{"x":2.7,"y":0.016502},{"x":2.75,"y":0.014973},{"x":2.8,"y":0.013578},{"x":2.85,"y":0.012306},{"x":2.9,"y":0.011148},{"x":2.95,"y":0.010094},{"x":3,"y":0.009135},{"x":3.05,"y":0.008264},{"x":3.1,"y":0.007473},{"x":3.15,"y":0.006756},{"x":3.2,"y":0.006105},{"x":3.25,"y":0.005515},{"x":3.3,"y":0.004981},{"x":3.35,"y":0.004498},{"x":3.4,"y":0.004061},{"x":3.45,"y":0.003665},{"x":3.5,"y":0.003307},{"x":3.55,"y":0.002984},{"x":3.6,"y":0.002692},{"x":3.65,"y":0.002429},{"x":3.7,"y":0.002191},{"x":3.75,"y":0.001976},{"x":3.8,"y":0.001782},{"x":3.85,"y":0.001607},{"x":3.9,"y":0.001449},{"x":3.95,"y":0.001307},{"x":4,"y":0.001179}],"crit_cutoffs":[-1.75305],"stat":-1.84}},{"id":"Q05","who":"校園咖啡廳","measure":"外帶熱拿鐵容量","unit":"毫升","dec":1,"test":"z","h1":"gt","alpha":0.01,"mu0":360,"n":100,"xbar":362.9,"sigma":20,"s":null,"rumor_type":"campus_cafe","claim":"校園咖啡廳宣傳新杯型加量不加價，外帶熱拿鐵平均容量大於過去標準的 360.0 毫升。","se":2,"df":99,"stat":1.45,"crit":2.326348,"p":0.073529,"decision":"keep","conclusion":"不拒絕 H0：沒有足夠證據拒絕 H0","lookup_table":{"type":"z","two_tailed":false,"z_abs_rounded":1.45,"row_labels":["0.0","0.1","0.2","0.3","0.4","0.5","0.6","0.7","0.8","0.9","1.0","1.1","1.2","1.3","1.4","1.5","1.6","1.7","1.8","1.9","2.0","2.1","2.2","2.3","2.4","2.5","2.6","2.7","2.8","2.9","3.0","3.1","3.2","3.3","3.4"],"col_labels":[".00",".01",".02",".03",".04",".05",".06",".07",".08",".09"],"upper_tail_matrix":[[0.5,0.496,0.492,0.488,0.484,0.4801,0.4761,0.4721,0.4681,0.4641],[0.4602,0.4562,0.4522,0.4483,0.4443,0.4404,0.4364,0.4325,0.4286,0.4247],[0.4207,0.4168,0.4129,0.409,0.4052,0.4013,0.3974,0.3936,0.3897,0.3859],[0.3821,0.3783,0.3745,0.3707,0.3669,0.3632,0.3594,0.3557,0.352,0.3483],[0.3446,0.3409,0.3372,0.3336,0.33,0.3264,0.3228,0.3192,0.3156,0.3121],[0.3085,0.305,0.3015,0.2981,0.2946,0.2912,0.2877,0.2843,0.281,0.2776],[0.2743,0.2709,0.2676,0.2643,0.2611,0.2578,0.2546,0.2514,0.2483,0.2451],[0.242,0.2389,0.2358,0.2327,0.2296,0.2266,0.2236,0.2206,0.2177,0.2148],[0.2119,0.209,0.2061,0.2033,0.2005,0.1977,0.1949,0.1922,0.1894,0.1867],[0.1841,0.1814,0.1788,0.1762,0.1736,0.1711,0.1685,0.166,0.1635,0.1611],[0.1587,0.1562,0.1539,0.1515,0.1492,0.1469,0.1446,0.1423,0.1401,0.1379],[0.1357,0.1335,0.1314,0.1292,0.1271,0.1251,0.123,0.121,0.119,0.117],[0.1151,0.1131,0.1112,0.1093,0.1075,0.1056,0.1038,0.102,0.1003,0.0985],[0.0968,0.0951,0.0934,0.0918,0.0901,0.0885,0.0869,0.0853,0.0838,0.0823],[0.0808,0.0793,0.0778,0.0764,0.0749,0.0735,0.0721,0.0708,0.0694,0.0681],[0.0668,0.0655,0.0643,0.063,0.0618,0.0606,0.0594,0.0582,0.0571,0.0559],[0.0548,0.0537,0.0526,0.0516,0.0505,0.0495,0.0485,0.0475,0.0465,0.0455],[0.0446,0.0436,0.0427,0.0418,0.0409,0.0401,0.0392,0.0384,0.0375,0.0367],[0.0359,0.0351,0.0344,0.0336,0.0329,0.0322,0.0314,0.0307,0.0301,0.0294],[0.0287,0.0281,0.0274,0.0268,0.0262,0.0256,0.025,0.0244,0.0239,0.0233],[0.0228,0.0222,0.0217,0.0212,0.0207,0.0202,0.0197,0.0192,0.0188,0.0183],[0.0179,0.0174,0.017,0.0166,0.0162,0.0158,0.0154,0.015,0.0146,0.0143],[0.0139,0.0136,0.0132,0.0129,0.0125,0.0122,0.0119,0.0116,0.0113,0.011],[0.0107,0.0104,0.0102,0.0099,0.0096,0.0094,0.0091,0.0089,0.0087,0.0084],[0.0082,0.008,0.0078,0.0075,0.0073,0.0071,0.0069,0.0068,0.0066,0.0064],[0.0062,0.006,0.0059,0.0057,0.0055,0.0054,0.0052,0.0051,0.0049,0.0048],[0.0047,0.0045,0.0044,0.0043,0.0041,0.004,0.0039,0.0038,0.0037,0.0036],[0.0035,0.0034,0.0033,0.0032,0.0031,0.003,0.0029,0.0028,0.0027,0.0026],[0.0026,0.0025,0.0024,0.0023,0.0023,0.0022,0.0021,0.0021,0.002,0.0019],[0.0019,0.0018,0.0018,0.0017,0.0016,0.0016,0.0015,0.0015,0.0014,0.0014],[0.0013,0.0013,0.0013,0.0012,0.0012,0.0011,0.0011,0.0011,0.001,0.001],[0.001,0.0009,0.0009,0.0009,0.0008,0.0008,0.0008,0.0008,0.0007,0.0007],[0.0007,0.0007,0.0006,0.0006,0.0006,0.0006,0.0006,0.0005,0.0005,0.0005],[0.0005,0.0005,0.0005,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0003],[0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0002]],"target_row_idx":14,"target_col_idx":5,"target_one_tail_p":0.0735,"target_p":0.0735},"pdf_curve":{"x_min":-4,"x_max":4,"points":[{"x":-4,"y":0.000134},{"x":-3.95,"y":0.000163},{"x":-3.9,"y":0.000199},{"x":-3.85,"y":0.000241},{"x":-3.8,"y":0.000292},{"x":-3.75,"y":0.000353},{"x":-3.7,"y":0.000425},{"x":-3.65,"y":0.00051},{"x":-3.6,"y":0.000612},{"x":-3.55,"y":0.000732},{"x":-3.5,"y":0.000873},{"x":-3.45,"y":0.001038},{"x":-3.4,"y":0.001232},{"x":-3.35,"y":0.001459},{"x":-3.3,"y":0.001723},{"x":-3.25,"y":0.002029},{"x":-3.2,"y":0.002384},{"x":-3.15,"y":0.002794},{"x":-3.1,"y":0.003267},{"x":-3.05,"y":0.00381},{"x":-3,"y":0.004432},{"x":-2.95,"y":0.005143},{"x":-2.9,"y":0.005953},{"x":-2.85,"y":0.006873},{"x":-2.8,"y":0.007915},{"x":-2.75,"y":0.009094},{"x":-2.7,"y":0.010421},{"x":-2.65,"y":0.011912},{"x":-2.6,"y":0.013583},{"x":-2.55,"y":0.015449},{"x":-2.5,"y":0.017528},{"x":-2.45,"y":0.019837},{"x":-2.4,"y":0.022395},{"x":-2.35,"y":0.025218},{"x":-2.3,"y":0.028327},{"x":-2.25,"y":0.03174},{"x":-2.2,"y":0.035475},{"x":-2.15,"y":0.03955},{"x":-2.1,"y":0.043984},{"x":-2.05,"y":0.048792},{"x":-2,"y":0.053991},{"x":-1.95,"y":0.059595},{"x":-1.9,"y":0.065616},{"x":-1.85,"y":0.072065},{"x":-1.8,"y":0.07895},{"x":-1.75,"y":0.086277},{"x":-1.7,"y":0.094049},{"x":-1.65,"y":0.102265},{"x":-1.6,"y":0.110921},{"x":-1.55,"y":0.120009},{"x":-1.5,"y":0.129518},{"x":-1.45,"y":0.139431},{"x":-1.4,"y":0.149727},{"x":-1.35,"y":0.160383},{"x":-1.3,"y":0.171369},{"x":-1.25,"y":0.182649},{"x":-1.2,"y":0.194186},{"x":-1.15,"y":0.205936},{"x":-1.1,"y":0.217852},{"x":-1.05,"y":0.229882},{"x":-1,"y":0.241971},{"x":-0.95,"y":0.254059},{"x":-0.9,"y":0.266085},{"x":-0.85,"y":0.277985},{"x":-0.8,"y":0.289692},{"x":-0.75,"y":0.301137},{"x":-0.7,"y":0.312254},{"x":-0.65,"y":0.322972},{"x":-0.6,"y":0.333225},{"x":-0.55,"y":0.342944},{"x":-0.5,"y":0.352065},{"x":-0.45,"y":0.360527},{"x":-0.4,"y":0.36827},{"x":-0.35,"y":0.37524},{"x":-0.3,"y":0.381388},{"x":-0.25,"y":0.386668},{"x":-0.2,"y":0.391043},{"x":-0.15,"y":0.394479},{"x":-0.1,"y":0.396953},{"x":-0.05,"y":0.398444},{"x":0,"y":0.398942},{"x":0.05,"y":0.398444},{"x":0.1,"y":0.396953},{"x":0.15,"y":0.394479},{"x":0.2,"y":0.391043},{"x":0.25,"y":0.386668},{"x":0.3,"y":0.381388},{"x":0.35,"y":0.37524},{"x":0.4,"y":0.36827},{"x":0.45,"y":0.360527},{"x":0.5,"y":0.352065},{"x":0.55,"y":0.342944},{"x":0.6,"y":0.333225},{"x":0.65,"y":0.322972},{"x":0.7,"y":0.312254},{"x":0.75,"y":0.301137},{"x":0.8,"y":0.289692},{"x":0.85,"y":0.277985},{"x":0.9,"y":0.266085},{"x":0.95,"y":0.254059},{"x":1,"y":0.241971},{"x":1.05,"y":0.229882},{"x":1.1,"y":0.217852},{"x":1.15,"y":0.205936},{"x":1.2,"y":0.194186},{"x":1.25,"y":0.182649},{"x":1.3,"y":0.171369},{"x":1.35,"y":0.160383},{"x":1.4,"y":0.149727},{"x":1.45,"y":0.139431},{"x":1.5,"y":0.129518},{"x":1.55,"y":0.120009},{"x":1.6,"y":0.110921},{"x":1.65,"y":0.102265},{"x":1.7,"y":0.094049},{"x":1.75,"y":0.086277},{"x":1.8,"y":0.07895},{"x":1.85,"y":0.072065},{"x":1.9,"y":0.065616},{"x":1.95,"y":0.059595},{"x":2,"y":0.053991},{"x":2.05,"y":0.048792},{"x":2.1,"y":0.043984},{"x":2.15,"y":0.03955},{"x":2.2,"y":0.035475},{"x":2.25,"y":0.03174},{"x":2.3,"y":0.028327},{"x":2.35,"y":0.025218},{"x":2.4,"y":0.022395},{"x":2.45,"y":0.019837},{"x":2.5,"y":0.017528},{"x":2.55,"y":0.015449},{"x":2.6,"y":0.013583},{"x":2.65,"y":0.011912},{"x":2.7,"y":0.010421},{"x":2.75,"y":0.009094},{"x":2.8,"y":0.007915},{"x":2.85,"y":0.006873},{"x":2.9,"y":0.005953},{"x":2.95,"y":0.005143},{"x":3,"y":0.004432},{"x":3.05,"y":0.00381},{"x":3.1,"y":0.003267},{"x":3.15,"y":0.002794},{"x":3.2,"y":0.002384},{"x":3.25,"y":0.002029},{"x":3.3,"y":0.001723},{"x":3.35,"y":0.001459},{"x":3.4,"y":0.001232},{"x":3.45,"y":0.001038},{"x":3.5,"y":0.000873},{"x":3.55,"y":0.000732},{"x":3.6,"y":0.000612},{"x":3.65,"y":0.00051},{"x":3.7,"y":0.000425},{"x":3.75,"y":0.000353},{"x":3.8,"y":0.000292},{"x":3.85,"y":0.000241},{"x":3.9,"y":0.000199},{"x":3.95,"y":0.000163},{"x":4,"y":0.000134}],"crit_cutoffs":[2.326348],"stat":1.45}},{"id":"Q06","who":"宿網報修中心","measure":"學生宿舍晚間下載速率","unit":"Mbps","dec":2,"test":"t","h1":"ne","alpha":0.1,"mu0":100,"n":36,"xbar":94.5,"sigma":null,"s":12,"rumor_type":"campus_network","claim":"宿舍網路設備更新後，同學實測晚間平均下載速率是否已與過去基準的 100.0 Mbps 不同。","se":2,"df":35,"stat":-2.75,"crit":1.689572,"p":0.009368,"decision":"reject","conclusion":"拒絕 H0：有足夠證據支持 H1","lookup_table":{"type":"t","df":35,"two_tailed":true,"t_abs_rounded":2.75,"rows":[{"t_abs":0.53,"p_one_tail":0.2997,"p_two_tail":0.5995,"is_target":false},{"t_abs":0.68,"p_one_tail":0.2505,"p_two_tail":0.501,"is_target":false},{"t_abs":0.85,"p_one_tail":0.2006,"p_two_tail":0.4011,"is_target":false},{"t_abs":1.05,"p_one_tail":0.1505,"p_two_tail":0.3009,"is_target":false},{"t_abs":1.31,"p_one_tail":0.0994,"p_two_tail":0.1987,"is_target":false},{"t_abs":1.69,"p_one_tail":0.05,"p_two_tail":0.0999,"is_target":false},{"t_abs":2.03,"p_one_tail":0.025,"p_two_tail":0.05,"is_target":false},{"t_abs":2.44,"p_one_tail":0.0099,"p_two_tail":0.0199,"is_target":false},{"t_abs":2.75,"p_one_tail":0.0047,"p_two_tail":0.0094,"is_target":true},{"t_abs":3,"p_one_tail":0.0025,"p_two_tail":0.0049,"is_target":false},{"t_abs":3.34,"p_one_tail":0.001,"p_two_tail":0.002,"is_target":false},{"t_abs":3.59,"p_one_tail":0.0005,"p_two_tail":0.001,"is_target":false},{"t_abs":4.15,"p_one_tail":0.0001,"p_two_tail":0.0002,"is_target":false}],"target_one_tail_p":0.0047,"target_p":0.0094},"pdf_curve":{"x_min":-4,"x_max":4,"points":[{"x":-4,"y":0.000452},{"x":-3.95,"y":0.00052},{"x":-3.9,"y":0.000598},{"x":-3.85,"y":0.000688},{"x":-3.8,"y":0.00079},{"x":-3.75,"y":0.000907},{"x":-3.7,"y":0.00104},{"x":-3.65,"y":0.001192},{"x":-3.6,"y":0.001365},{"x":-3.55,"y":0.001562},{"x":-3.5,"y":0.001786},{"x":-3.45,"y":0.002039},{"x":-3.4,"y":0.002327},{"x":-3.35,"y":0.002653},{"x":-3.3,"y":0.003021},{"x":-3.25,"y":0.003436},{"x":-3.2,"y":0.003905},{"x":-3.15,"y":0.004433},{"x":-3.1,"y":0.005026},{"x":-3.05,"y":0.005693},{"x":-3,"y":0.00644},{"x":-2.95,"y":0.007276},{"x":-2.9,"y":0.008211},{"x":-2.85,"y":0.009255},{"x":-2.8,"y":0.010417},{"x":-2.75,"y":0.01171},{"x":-2.7,"y":0.013145},{"x":-2.65,"y":0.014735},{"x":-2.6,"y":0.016495},{"x":-2.55,"y":0.018437},{"x":-2.5,"y":0.020578},{"x":-2.45,"y":0.022932},{"x":-2.4,"y":0.025516},{"x":-2.35,"y":0.028347},{"x":-2.3,"y":0.03144},{"x":-2.25,"y":0.034814},{"x":-2.2,"y":0.038484},{"x":-2.15,"y":0.04247},{"x":-2.1,"y":0.046786},{"x":-2.05,"y":0.05145},{"x":-2,"y":0.056477},{"x":-1.95,"y":0.061881},{"x":-1.9,"y":0.067676},{"x":-1.85,"y":0.073874},{"x":-1.8,"y":0.080484},{"x":-1.75,"y":0.087515},{"x":-1.7,"y":0.094971},{"x":-1.65,"y":0.102855},{"x":-1.6,"y":0.111166},{"x":-1.55,"y":0.119901},{"x":-1.5,"y":0.129051},{"x":-1.45,"y":0.138604},{"x":-1.4,"y":0.148545},{"x":-1.35,"y":0.158853},{"x":-1.3,"y":0.169502},{"x":-1.25,"y":0.180463},{"x":-1.2,"y":0.1917},{"x":-1.15,"y":0.203175},{"x":-1.1,"y":0.214842},{"x":-1.05,"y":0.226653},{"x":-1,"y":0.238555},{"x":-0.95,"y":0.250489},{"x":-0.9,"y":0.262395},{"x":-0.85,"y":0.274208},{"x":-0.8,"y":0.285861},{"x":-0.75,"y":0.297284},{"x":-0.7,"y":0.308408},{"x":-0.65,"y":0.319159},{"x":-0.6,"y":0.329467},{"x":-0.55,"y":0.339262},{"x":-0.5,"y":0.348473},{"x":-0.45,"y":0.357034},{"x":-0.4,"y":0.364883},{"x":-0.35,"y":0.371959},{"x":-0.3,"y":0.37821},{"x":-0.25,"y":0.383585},{"x":-0.2,"y":0.388043},{"x":-0.15,"y":0.391548},{"x":-0.1,"y":0.394072},{"x":-0.05,"y":0.395594},{"x":0,"y":0.396103},{"x":0.05,"y":0.395594},{"x":0.1,"y":0.394072},{"x":0.15,"y":0.391548},{"x":0.2,"y":0.388043},{"x":0.25,"y":0.383585},{"x":0.3,"y":0.37821},{"x":0.35,"y":0.371959},{"x":0.4,"y":0.364883},{"x":0.45,"y":0.357034},{"x":0.5,"y":0.348473},{"x":0.55,"y":0.339262},{"x":0.6,"y":0.329467},{"x":0.65,"y":0.319159},{"x":0.7,"y":0.308408},{"x":0.75,"y":0.297284},{"x":0.8,"y":0.285861},{"x":0.85,"y":0.274208},{"x":0.9,"y":0.262395},{"x":0.95,"y":0.250489},{"x":1,"y":0.238555},{"x":1.05,"y":0.226653},{"x":1.1,"y":0.214842},{"x":1.15,"y":0.203175},{"x":1.2,"y":0.1917},{"x":1.25,"y":0.180463},{"x":1.3,"y":0.169502},{"x":1.35,"y":0.158853},{"x":1.4,"y":0.148545},{"x":1.45,"y":0.138604},{"x":1.5,"y":0.129051},{"x":1.55,"y":0.119901},{"x":1.6,"y":0.111166},{"x":1.65,"y":0.102855},{"x":1.7,"y":0.094971},{"x":1.75,"y":0.087515},{"x":1.8,"y":0.080484},{"x":1.85,"y":0.073874},{"x":1.9,"y":0.067676},{"x":1.95,"y":0.061881},{"x":2,"y":0.056477},{"x":2.05,"y":0.05145},{"x":2.1,"y":0.046786},{"x":2.15,"y":0.04247},{"x":2.2,"y":0.038484},{"x":2.25,"y":0.034814},{"x":2.3,"y":0.03144},{"x":2.35,"y":0.028347},{"x":2.4,"y":0.025516},{"x":2.45,"y":0.022932},{"x":2.5,"y":0.020578},{"x":2.55,"y":0.018437},{"x":2.6,"y":0.016495},{"x":2.65,"y":0.014735},{"x":2.7,"y":0.013145},{"x":2.75,"y":0.01171},{"x":2.8,"y":0.010417},{"x":2.85,"y":0.009255},{"x":2.9,"y":0.008211},{"x":2.95,"y":0.007276},{"x":3,"y":0.00644},{"x":3.05,"y":0.005693},{"x":3.1,"y":0.005026},{"x":3.15,"y":0.004433},{"x":3.2,"y":0.003905},{"x":3.25,"y":0.003436},{"x":3.3,"y":0.003021},{"x":3.35,"y":0.002653},{"x":3.4,"y":0.002327},{"x":3.45,"y":0.002039},{"x":3.5,"y":0.001786},{"x":3.55,"y":0.001562},{"x":3.6,"y":0.001365},{"x":3.65,"y":0.001192},{"x":3.7,"y":0.00104},{"x":3.75,"y":0.000907},{"x":3.8,"y":0.00079},{"x":3.85,"y":0.000688},{"x":3.9,"y":0.000598},{"x":3.95,"y":0.00052},{"x":4,"y":0.000452}],"crit_cutoffs":[-1.689572,1.689572],"stat":-2.75}}];
+    const CONCEPT_QUESTIONS_DATA = {"title":"統計學觀念題 50 題","total":50,"questions":[{"id":1,"topic":"描述統計","question":"當資料呈右偏（正偏）分布時，平均數與中位數的關係通常為何？","options":{"A":"平均數小於中位數","B":"平均數等於中位數","C":"平均數大於中位數","D":"兩者無固定關係"},"answer":"C","explanation":"右偏分布的右側有少數極大值，會把平均數往右拉，因此平均數通常大於中位數。"},{"id":2,"topic":"描述統計","question":"標準差主要用來衡量資料的什麼特性？","options":{"A":"集中趨勢","B":"離散程度","C":"偏態方向","D":"樣本大小"},"answer":"B","explanation":"標準差描述資料點相對於平均數的分散程度，屬於離散量數。"},{"id":3,"topic":"描述統計","question":"下列哪一個量數對離群值最不敏感（最穩健）？","options":{"A":"平均數","B":"全距","C":"標準差","D":"中位數"},"answer":"D","explanation":"中位數只取決於排序後的中間位置，不受極端值大小影響；平均數、全距、標準差都會被離群值明顯拉動。"},{"id":4,"topic":"描述統計","question":"「血型（A、B、O、AB）」屬於哪一種變數尺度？","options":{"A":"名目尺度","B":"順序尺度","C":"區間尺度","D":"比率尺度"},"answer":"A","explanation":"血型只是分類，類別之間沒有大小或順序，屬於名目尺度。"},{"id":5,"topic":"描述統計","question":"箱型圖（Boxplot）主要根據哪些資訊繪製？","options":{"A":"平均數與標準差","B":"眾數與全距","C":"五數摘要（最小值、Q1、中位數、Q3、最大值）","D":"變異數與共變異數"},"answer":"C","explanation":"箱型圖以五數摘要為基礎，並常用 1.5 倍 IQR 準則標示潛在離群值。"},{"id":6,"topic":"描述統計","question":"下列關於常態分布的敘述，何者正確？","options":{"A":"平均數、中位數、眾數相等，且分布左右對稱","B":"分布一定是右偏","C":"標準差越大，曲線越尖","D":"只能用在連續整數資料"},"answer":"A","explanation":"常態分布呈鐘形且對稱，三個集中量數重合；標準差越大曲線越寬扁，而不是越尖。"},{"id":7,"topic":"機率","question":"若兩個事件互斥，且各自的發生機率都大於 0，則這兩個事件：","options":{"A":"一定獨立","B":"一定不獨立","C":"有時獨立有時不獨立","D":"機率必相等"},"answer":"B","explanation":"互斥表示 A 發生時 B 不可能發生，所以知道 A 發生會改變 B 的機率（變成 0），因此不獨立。"},{"id":8,"topic":"機率","question":"P(A|B) 與 P(B|A) 的關係，何者正確？","options":{"A":"兩者永遠相等","B":"兩者通常不相等，混淆兩者是常見的謬誤","C":"P(A|B) 永遠大於 P(B|A)","D":"兩者之和恆為 1"},"answer":"B","explanation":"條件機率不具對稱性，例如「有病者檢驗為陽性」的機率不等於「檢驗為陽性者有病」的機率。"},{"id":9,"topic":"機率","question":"一枚公平硬幣連續擲出 5 次正面後，第 6 次擲出正面的機率：","options":{"A":"比 0.5 小，因為反面「該出現了」","B":"比 0.5 大，因為手氣正旺","C":"仍然是 0.5","D":"無法判斷"},"answer":"C","explanation":"每次投擲相互獨立，過去結果不影響下一次，認為會「補償」是賭徒謬誤。"},{"id":10,"topic":"機率","question":"大數法則（Law of Large Numbers）的核心意思是：","options":{"A":"樣本數越大，樣本平均數越趨近母體平均數","B":"樣本數越大，資料一定呈常態分布","C":"樣本數越大，變異數必為 0","D":"樣本數越大，所有事件機率都會變成 0.5"},"answer":"A","explanation":"大數法則說明樣本平均數會收斂到期望值；使抽樣分布趨近常態的是中央極限定理，兩者不同。"},{"id":11,"topic":"機率","question":"事件 A 與 B 獨立的意義是：","options":{"A":"A 與 B 不可能同時發生","B":"知道 B 發生與否，不會改變 A 發生的機率","C":"A 與 B 的機率相同","D":"A 發生會使 B 一定發生"},"answer":"B","explanation":"獨立即 P(A|B) = P(A)，B 的資訊不影響 A 的機率。"},{"id":12,"topic":"機率","question":"在貝氏定理中，「忽略基本比率（base rate neglect）」指的是：","options":{"A":"解讀檢驗結果時沒有考慮該狀況在母體中原本的盛行率","B":"計算平均數時忽略了極端值","C":"把獨立事件誤認為互斥","D":"樣本數不足導致的誤差"},"answer":"A","explanation":"即使檢驗很準確，若疾病本身極罕見，陽性結果中仍可能有大量偽陽性，忽略盛行率會高估陽性者真正患病的機率。"},{"id":13,"topic":"抽樣分布","question":"中央極限定理（CLT）主要說明：","options":{"A":"任何資料本身都會呈常態分布","B":"在樣本數夠大時，樣本平均數的抽樣分布會近似常態，不論母體分布為何（在變異數有限的條件下）","C":"樣本標準差一定等於母體標準差","D":"母體必須是常態分布才能做推論"},"answer":"B","explanation":"CLT 談的是樣本平均數的抽樣分布，而非原始資料的分布。"},{"id":14,"topic":"抽樣分布","question":"「標準差」與「標準誤」的差別為何？","options":{"A":"兩者完全相同","B":"標準差描述個別資料的離散，標準誤描述統計量（如樣本平均數）在重複抽樣下的變動程度","C":"標準誤只用於母體，標準差只用於樣本","D":"標準誤一定比標準差大"},"answer":"B","explanation":"標準誤是抽樣分布的標準差，反映估計的精確度；一般樣本平均數的標準誤小於資料的標準差。"},{"id":15,"topic":"抽樣分布","question":"在其他條件不變下，樣本數增加時，樣本平均數的標準誤會：","options":{"A":"變大","B":"變小","C":"不變","D":"先變大再變小"},"answer":"B","explanation":"標準誤與樣本數的平方根成反比，樣本越大，估計越精確。"},{"id":16,"topic":"抽樣分布","question":"「抽樣分布」指的是：","options":{"A":"單一樣本中資料的分布","B":"母體中資料的分布","C":"某統計量在無數次重複抽樣下所形成的分布","D":"樣本與母體差異的分布"},"answer":"C","explanation":"抽樣分布是統計量（如平均數、比例）的機率分布，是推論統計的基礎。"},{"id":17,"topic":"機率分布","question":"隨機變數的期望值（Expected Value）最適合的理解是：","options":{"A":"最可能出現的值","B":"長期重複下的平均結果","C":"一定會出現的值","D":"中間位置的值"},"answer":"B","explanation":"期望值是長期平均，不一定是可能出現的值（例如擲骰子期望值 3.5 不可能擲出）。"},{"id":18,"topic":"機率分布","question":"與標準常態分布相比，t 分布的特徵為何？","options":{"A":"尾部較厚，自由度越大越接近標準常態","B":"尾部較薄，自由度越大越偏離常態","C":"完全右偏","D":"只能取非負值"},"answer":"A","explanation":"t 分布反映以樣本標準差代替母體標準差所增加的不確定性，故尾部較厚；自由度大時趨近標準常態。"},{"id":19,"topic":"機率分布","question":"卡方（χ²）分布的特性，下列何者正確？","options":{"A":"可為負值且左右對稱","B":"只取非負值，通常為右偏","C":"一定呈鐘形且對稱","D":"只有一個固定形狀，與自由度無關"},"answer":"B","explanation":"卡方值是平方和，必為非負，形狀隨自由度變化，自由度小時明顯右偏。"},{"id":20,"topic":"機率分布","question":"二項分布（Binomial）的基本前提不包括下列何者？","options":{"A":"固定次數的試驗","B":"每次試驗只有成功或失敗兩種結果","C":"各次試驗相互獨立且成功機率固定","D":"每次試驗成功機率必須逐次遞增"},"answer":"D","explanation":"二項分布要求每次成功機率相同，不會逐次改變。"},{"id":21,"topic":"估計","question":"「不偏估計量」的意義是：","options":{"A":"每次估計都剛好等於真實參數","B":"估計量的期望值等於被估計的母體參數","C":"估計量的變異數為 0","D":"樣本越大估計越大"},"answer":"B","explanation":"不偏表示沒有系統性高估或低估，但單次估計仍會有誤差。"},{"id":22,"topic":"估計","question":"對於「95% 信賴區間」，下列哪一個解釋最正確？","options":{"A":"母體參數有 95% 的機率落在這個已算出的區間內","B":"若重複抽樣許多次並各自建立區間，約有 95% 的區間會涵蓋真實參數","C":"95% 的樣本資料落在此區間內","D":"樣本平均數有 95% 的機率等於母體平均數"},"answer":"B","explanation":"頻率學派下，參數是固定值，「95%」是指建構區間方法的長期涵蓋率，而不是某個特定區間的機率。"},{"id":23,"topic":"估計","question":"在其他條件不變下，把信賴水準從 90% 提高到 99%，信賴區間會：","options":{"A":"變寬","B":"變窄","C":"不變","D":"位置左移"},"answer":"A","explanation":"要有更高的涵蓋把握，必須接受更寬的區間。"},{"id":24,"topic":"估計","question":"在其他條件不變下，增加樣本數對信賴區間的影響是：","options":{"A":"區間變寬","B":"區間變窄，估計更精確","C":"區間寬度不變","D":"信賴水準會自動下降"},"answer":"B","explanation":"樣本變大使標準誤減小，區間因而變窄。"},{"id":25,"topic":"估計","question":"點估計與區間估計的主要差別為何？","options":{"A":"點估計提供單一數值，區間估計則反映估計的不確定性範圍","B":"點估計一定比區間估計準確","C":"區間估計只能用於比例","D":"兩者沒有差別"},"answer":"A","explanation":"點估計給一個最佳猜測值；區間估計進一步表達估計的精確程度。"},{"id":26,"topic":"估計","question":"估計量具有「一致性（consistency）」代表：","options":{"A":"每次抽樣結果都相同","B":"樣本數趨近無限大時，估計量會收斂到真實參數","C":"估計量永遠不偏","D":"估計量的變異數恆等於 1"},"answer":"B","explanation":"一致性是大樣本性質，強調樣本越大，估計越接近真值。"},{"id":27,"topic":"估計","question":"計算樣本變異數時分母使用 n−1 而非 n，主要原因是：","options":{"A":"讓計算比較簡單","B":"修正以樣本平均數取代母體平均數所造成的低估，使其成為母體變異數的不偏估計","C":"因為樣本一定少一筆資料","D":"讓變異數變得比標準差大"},"answer":"B","explanation":"用樣本平均數計算離差會使離差平方和偏小，除以 n−1 可修正此偏誤。"},{"id":28,"topic":"估計","question":"下列何者是「母體參數」而非「樣本統計量」？","options":{"A":"某次調查 1,000 人的平均身高","B":"全台灣所有成年人的真實平均身高","C":"樣本標準差","D":"樣本中位數"},"answer":"B","explanation":"參數描述整個母體且為固定未知值；統計量由樣本計算而來，會隨抽樣而變動。"},{"id":29,"topic":"假設檢定","question":"p 值的正確定義是：","options":{"A":"虛無假設為真的機率","B":"在虛無假設為真的前提下，得到至少與觀察結果一樣極端的結果之機率","C":"備擇假設為真的機率","D":"檢定犯錯的機率"},"answer":"B","explanation":"p 值是在 H0 成立的條件下計算的，不是 H0 本身為真的機率。"},{"id":30,"topic":"假設檢定","question":"檢定結果「未能拒絕虛無假設」代表：","options":{"A":"虛無假設已被證明為真","B":"備擇假設為假","C":"手上的證據不足以拒絕虛無假設，但不代表它一定為真","D":"樣本一定太大"},"answer":"C","explanation":"「沒有足夠證據」不等於「證明沒有差異」，可能只是樣本不足或檢定力不夠。"},{"id":31,"topic":"假設檢定","question":"第一型錯誤（Type I error）是指：","options":{"A":"虛無假設為真卻拒絕了它","B":"虛無假設為假卻沒有拒絕它","C":"樣本太小","D":"資料輸入錯誤"},"answer":"A","explanation":"第一型錯誤即「偽陽性」，其機率上限就是顯著水準 α。"},{"id":32,"topic":"假設檢定","question":"「檢定力（statistical power）」指的是：","options":{"A":"當虛無假設為真時，正確不拒絕它的機率","B":"當備擇假設為真時，正確拒絕虛無假設的機率","C":"犯第一型錯誤的機率","D":"p 值的大小"},"answer":"B","explanation":"檢定力 = 1 − β（β 為第二型錯誤機率），代表偵測出真實效果的能力。"},{"id":33,"topic":"假設檢定","question":"在其他條件不變下，將顯著水準 α 由 0.01 提高到 0.05，會使：","options":{"A":"第一型錯誤風險上升，第二型錯誤風險下降","B":"第一型錯誤風險下降，第二型錯誤風險上升","C":"兩種錯誤風險同時下降","D":"兩種錯誤風險都不變"},"answer":"A","explanation":"α 放寬後更容易拒絕 H0，偽陽性風險增加，但漏掉真實效果的風險降低，兩種錯誤此消彼長。"},{"id":34,"topic":"假設檢定","question":"下列關於「統計顯著」與「實務顯著」的敘述，何者正確？","options":{"A":"統計顯著就代表效果一定很大、很重要","B":"在樣本極大時，微小而無實際意義的差異也可能達到統計顯著","C":"實務顯著一定要 p 值小於 0.05","D":"兩者是同一件事"},"answer":"B","explanation":"p 值受樣本數影響很大，應同時看效果量與信賴區間來判斷實際重要性。"},{"id":35,"topic":"假設檢定","question":"什麼情況下適合使用單尾檢定？","options":{"A":"看完資料後發現某方向較明顯時","B":"在蒐集資料前，就有明確理論或理由只關心單一方向的差異時","C":"只要想讓結果比較容易顯著","D":"樣本數很小時"},"answer":"B","explanation":"檢定方向應事先決定；事後為了取得顯著而改用單尾屬於不當操作。"},{"id":36,"topic":"假設檢定","question":"同時進行大量假設檢定卻不做任何校正，最主要的問題是：","options":{"A":"檢定力會變成 0","B":"整體至少出現一個偽陽性的機率會大幅上升","C":"p 值會自動變大","D":"樣本會變成非隨機"},"answer":"B","explanation":"這就是多重比較問題，可用 Bonferroni、FDR 等方法校正。"},{"id":37,"topic":"假設檢定","question":"「獨立樣本 t 檢定」的基本假設通常不包括：","options":{"A":"兩組觀察值彼此獨立","B":"各組資料（或樣本平均數）近似常態","C":"資料為連續型的量化資料","D":"兩組樣本數必須完全相同"},"answer":"D","explanation":"t 檢定不要求兩組樣本數相等；獨立性、近似常態（大樣本時較寬鬆）與量化資料才是主要前提。"},{"id":38,"topic":"假設檢定","question":"「同一批受試者在介入前後各量測一次」，比較前後差異時，適合使用：","options":{"A":"獨立樣本檢定","B":"配對樣本檢定","C":"卡方適合度檢定","D":"不需要任何檢定"},"answer":"B","explanation":"前後測來自同一批人，資料彼此相依，應使用配對檢定處理個體間的差異。"},{"id":39,"topic":"相關與迴歸","question":"兩個變數高度相關，是否代表其中一個導致另一個？","options":{"A":"是，相關就是因果","B":"否，可能存在干擾變數或反向因果，相關不等於因果","C":"只有相關係數為負時才不是因果","D":"只要樣本夠大就一定是因果"},"answer":"B","explanation":"例如冰淇淋銷量與溺水人數正相關，是因為共同受到氣溫影響，並非互為因果。"},{"id":40,"topic":"相關與迴歸","question":"皮爾森相關係數 r 主要衡量的是什麼？","options":{"A":"任何形式的關聯強度","B":"兩變數線性關係的強度與方向","C":"因果關係的大小","D":"兩變數平均數的差異"},"answer":"B","explanation":"r 介於 −1 到 1，只反映線性關係；完美的非線性關係（如 U 形）r 也可能接近 0。"},{"id":41,"topic":"相關與迴歸","question":"簡單線性迴歸中，R²（決定係數）的意義是：","options":{"A":"自變數造成應變數變動的因果比例","B":"模型所解釋的應變數變異占總變異的比例","C":"預測一定正確的機率","D":"迴歸斜率的大小"},"answer":"B","explanation":"R² 衡量解釋力，並不代表因果，也不保證模型設定正確。"},{"id":42,"topic":"相關與迴歸","question":"在多元迴歸中，某自變數的係數應解讀為：","options":{"A":"該變數單獨與應變數的簡單相關","B":"在其他自變數保持不變下，該變數每變動一單位，應變數平均的變動量","C":"該變數造成應變數變動的絕對證明","D":"該變數在資料中的平均值"},"answer":"B","explanation":"多元迴歸係數是「控制其他變數後」的邊際關聯，是否為因果仍須視研究設計而定。"},{"id":43,"topic":"相關與迴歸","question":"使用迴歸模型在原資料範圍之外做預測（外插），主要風險是：","options":{"A":"預測值一定會是負數","B":"原資料範圍外的關係可能與模型假設的不同，預測不可靠","C":"R² 會變成 0","D":"不會有任何風險"},"answer":"B","explanation":"模型只在觀察到的資料範圍內有支持，範圍外是否仍為線性關係並無根據。"},{"id":44,"topic":"相關與迴歸","question":"檢查殘差圖的主要目的是：","options":{"A":"確認迴歸模型的假設（如線性、等變異、獨立）是否大致成立","B":"計算樣本數","C":"增加 R²","D":"決定顯著水準"},"answer":"A","explanation":"殘差若呈現明顯型態（如漏斗狀、曲線），表示模型可能設定不當或違反等變異假設。"},{"id":45,"topic":"相關與迴歸","question":"多重共線性（multicollinearity）指的是：","options":{"A":"應變數與自變數無關","B":"自變數之間彼此高度相關，使係數估計不穩定、難以解讀","C":"資料中有缺失值","D":"殘差不服從常態分布"},"answer":"B","explanation":"自變數高度相關時，難以區分各自的獨立貢獻，係數的標準誤會變大。"},{"id":46,"topic":"研究設計","question":"「隨機抽樣」與「隨機分派」的差別是：","options":{"A":"隨機抽樣有助於把結果推論到母體，隨機分派有助於建立因果推論","B":"兩者完全相同","C":"隨機分派可以取代隨機抽樣的所有功能","D":"只有觀察性研究才需要隨機分派"},"answer":"A","explanation":"隨機抽樣決定外部效度（推論範圍），隨機分派使各組在平均上相似，支持內部效度（因果）。"},{"id":47,"topic":"研究設計","question":"網路上自願填答的問卷調查，最主要的問題是：","options":{"A":"樣本數一定太少","B":"自願回應偏誤，填答者可能無法代表整體母體","C":"無法計算平均數","D":"一定會得到常態分布"},"answer":"B","explanation":"自願者往往對議題特別有意見，與沒有回應的人不同，即使樣本很大也無法修正這種偏誤。"},{"id":48,"topic":"研究設計","question":"辛普森悖論（Simpson's Paradox）說明了什麼？","options":{"A":"整體資料呈現的趨勢，在分組後可能反轉或消失","B":"樣本越大，結果越正確","C":"相關一定代表因果","D":"p 值越小，效果越大"},"answer":"A","explanation":"當存在隱藏的分組變數（干擾因素）時，合併與分組的結論可能相反，因此要留意資料的結構。"},{"id":49,"topic":"研究設計","question":"在臨床試驗中設置「對照組」並採用「雙盲」，主要目的是：","options":{"A":"增加樣本數","B":"降低安慰劑效應與主觀期待等偏誤，使組間差異更能歸因於處理本身","C":"讓 p 值更小","D":"避免任何隨機性"},"answer":"B","explanation":"對照組提供比較基準；雙盲使受試者與研究人員都不知道分組，減少預期效應與測量偏誤。"},{"id":50,"topic":"研究設計","question":"「迴歸到平均（regression to the mean）」現象指的是：","options":{"A":"極端的測量值在下一次測量時，往往會比較接近平均","B":"所有資料最後都會變成相同數值","C":"樣本平均數一定等於母體平均數","D":"迴歸直線一定通過原點"},"answer":"A","explanation":"極端值部分來自隨機波動，再次測量時隨機因素不一定重現，因此較接近平均；若不理解此現象，可能把自然回落誤判為介入的效果。"}]};
+
+    const STATION_META = [
+      { id: 1, name: "假設建立機", icon: "⚖️", short: "假設" },
+      { id: 2, name: "抽樣資訊包", icon: "📦", short: "抽樣" },
+      { id: 3, name: "統計量計算器", icon: "🧮", short: "計算" },
+      { id: 4, name: "P值對照表", icon: "📊", short: "P表" },
+      { id: 5, name: "裁決庭", icon: "🏛️", short: "裁決" }
+    ];
+
+    const state = {
+      questionIdx: 0,
+      question: null,
+      mazeSeed: 20261209,
+      grid: [],
+      player: { r: 0, c: 0 },
+      stations: [],
+      ghosts: [],
+      hp: 100,
+      maxHp: 100,
+      turns: 0,
+      currentStep: 1,
+      modalOpen: false,
+      gameStatus: "playing", // playing | victory | gameover
+      clues: {
+        h1Chosen: null,
+        sampleCollected: false,
+        testChosen: null,
+        statRevealed: false,
+        pRevealed: false,
+        markedX: null,
+        markedP: null,
+        decisionChosen: null
+      },
+      usedConceptIds: new Set(),
+      ghostHistory: [],
+      logs: [],
+      calcSlots: [null, null, null, null],
+      calcDist: null,
+      activeChip: null,
+      activeSlotIdx: null,
+      zTailMode: null,
+      zPickedCell: null
+    };
+
+    /* ================= Seeded PRNG ================= */
+    function mulberry32(seed) {
+      let t = (Number(seed) >>> 0) || 1;
+      return function () {
+        t += 0x6D2B79F5;
+        let r = Math.imul(t ^ (t >>> 15), 1 | t);
+        r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleWithRng(arr, rng) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /* ================= Statistical Helpers ================= */
+    function erf(x) {
+      const sign = x < 0 ? -1 : 1;
+      const ax = Math.abs(x);
+      const t = 1 / (1 + 0.3275911 * ax);
+      const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-ax * ax);
+      return sign * y;
+    }
+
+    function normalCDF(x) {
+      return 0.5 * (1 + erf(x / Math.SQRT2));
+    }
+
+    function logGamma(z) {
+      const cof = [
+        76.18009172947146, -86.50532032941677, 24.01409824083091,
+        -1.231739572450155, 0.001208650973866179, -0.000005395239384953
+      ];
+      let y = z;
+      let x = z;
+      let tmp = x + 5.5;
+      tmp -= (x + 0.5) * Math.log(tmp);
+      let ser = 1.000000000190015;
+      for (let j = 0; j < 6; j++) {
+        y += 1;
+        ser += cof[j] / y;
+      }
+      return -tmp + Math.log(2.5066282746310005 * ser / x);
+    }
+
+    function betacf(a, b, x) {
+      const MAXIT = 200;
+      const EPS = 3e-12;
+      const FPMIN = 1e-30;
+      const qab = a + b;
+      const qap = a + 1;
+      const qam = a - 1;
+      let c = 1;
+      let d = 1 - qab * x / qap;
+      if (Math.abs(d) < FPMIN) d = FPMIN;
+      d = 1 / d;
+      let h = d;
+      for (let m = 1; m <= MAXIT; m++) {
+        const m2 = 2 * m;
+        let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+        d = 1 + aa * d;
+        if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c;
+        if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d;
+        h *= d * c;
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+        d = 1 + aa * d;
+        if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c;
+        if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d;
+        const del = d * c;
+        h *= del;
+        if (Math.abs(del - 1) < EPS) break;
+      }
+      return h;
+    }
+
+    function betainc(x, a, b) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      const bt = Math.exp(
+        logGamma(a + b) - logGamma(a) - logGamma(b) +
+        a * Math.log(x) + b * Math.log(1 - x)
+      );
+      if (x < (a + 1) / (a + b + 2)) {
+        return bt * betacf(a, b, x) / a;
+      }
+      return 1 - bt * betacf(b, a, 1 - x) / b;
+    }
+
+    function studentTCDF(t, df) {
+      if (t === 0) return 0.5;
+      const x = df / (df + t * t);
+      const pTwo = betainc(x, df / 2, 0.5);
+      return t > 0 ? 1 - 0.5 * pTwo : 0.5 * pTwo;
+    }
+
+    function computeTailP(q, xVal) {
+      const cdf = q.test === "z" ? normalCDF(xVal) : studentTCDF(xVal, q.df);
+      if (q.h1 === "lt") return cdf;
+      if (q.h1 === "gt") return 1 - cdf;
+      const absCdf = q.test === "z" ? normalCDF(Math.abs(xVal)) : studentTCDF(Math.abs(xVal), q.df);
+      return 2 * (1 - absCdf);
+    }
+
+    function formatH1Symbol(h1) {
+      if (h1 === "lt") return "<";
+      if (h1 === "gt") return ">";
+      return "≠";
+    }
+
+    function formatH0Symbol(h1) {
+      if (h1 === "lt") return "≥";
+      if (h1 === "gt") return "≤";
+      return "=";
+    }
+
+    function h1Label(h1) {
+      if (h1 === "lt") return "左尾檢定 (<)";
+      if (h1 === "gt") return "右尾檢定 (>)";
+      return "雙尾檢定 (≠)";
+    }
+
+    /* ================= 8x8 Maze Generator + BFS ================= */
+    function bfsReachable(grid, start) {
+      const N = 8;
+      const dist = Array.from({ length: N }, () => Array(N).fill(-1));
+      const queue = [[start.r, start.c]];
+      dist[start.r][start.c] = 0;
+      let head = 0;
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      while (head < queue.length) {
+        const [r, c] = queue[head++];
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < N && nc >= 0 && nc < N && grid[nr][nc] === 1 && dist[nr][nc] === -1) {
+            dist[nr][nc] = dist[r][c] + 1;
+            queue.push([nr, nc]);
+          }
+        }
+      }
+      return dist;
+    }
+
+    function generateMaze(seed) {
+      const N = 8;
+      for (let attempt = 0; attempt < 15; attempt++) {
+        const rng = mulberry32(Number(seed) + attempt * 7919);
+        const grid = Array.from({ length: N }, () => Array(N).fill(0));
+
+        // 1. Randomized DFS on even lattice nodes (0, 2, 4, 6)
+        const visited = Array.from({ length: N }, () => Array(N).fill(false));
+        const stack = [[0, 0]];
+        grid[0][0] = 1;
+        visited[0][0] = true;
+
+        while (stack.length > 0) {
+          const [r, c] = stack[stack.length - 1];
+          const dirs = shuffleWithRng([[-2, 0], [2, 0], [0, -2], [0, 2]], rng);
+          let carved = false;
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < N && nc >= 0 && nc < N && !visited[nr][nc]) {
+              visited[nr][nc] = true;
+              grid[r + dr / 2][c + dc / 2] = 1;
+              grid[nr][nc] = 1;
+              stack.push([nr, nc]);
+              carved = true;
+              break;
+            }
+          }
+          if (!carved) stack.pop();
+        }
+
+        // 2. Add extra loops & edge cells (row 7 / col 7) for rich corridors
+        const bridgeWalls = [];
+        const edgeWalls = [];
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (grid[r][c] === 1) continue;
+            const horiz = c > 0 && c < N - 1 && grid[r][c - 1] === 1 && grid[r][c + 1] === 1;
+            const vert = r > 0 && r < N - 1 && grid[r - 1][c] === 1 && grid[r + 1][c] === 1;
+            if (horiz || vert) {
+              bridgeWalls.push([r, c]);
+            } else if ((r === N - 1 || c === N - 1) && (
+              (r > 0 && grid[r - 1][c] === 1) ||
+              (c > 0 && grid[r][c - 1] === 1)
+            )) {
+              edgeWalls.push([r, c]);
+            }
+          }
+        }
+
+        const chosenBridges = shuffleWithRng(bridgeWalls, rng).slice(0, 7);
+        for (const [r, c] of chosenBridges) grid[r][c] = 1;
+
+        const chosenEdges = shuffleWithRng(edgeWalls, rng).slice(0, 5);
+        for (const [r, c] of chosenEdges) grid[r][c] = 1;
+
+        // 3. BFS from start (0, 0)
+        const start = { r: 0, c: 0 };
+        const dist = bfsReachable(grid, start);
+        const reachable = [];
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if ((r !== 0 || c !== 0) && dist[r][c] > 0) {
+              reachable.push({ r, c, d: dist[r][c] });
+            }
+          }
+        }
+
+        if (reachable.length < 10) continue;
+
+        const shuffled = shuffleWithRng(reachable, rng);
+        const stations = STATION_META.map((meta, idx) => ({
+          id: meta.id,
+          name: meta.name,
+          icon: meta.icon,
+          short: meta.short,
+          r: shuffled[idx].r,
+          c: shuffled[idx].c
+        }));
+
+        const ghosts = [];
+        for (let i = 0; i < 5; i++) {
+          const tile = shuffled[5 + i];
+          ghosts.push({
+            id: i + 1,
+            r: tile.r,
+            c: tile.c,
+            alive: true
+          });
+        }
+
+        // 4. Explicit BFS verification
+        const allOk = stations.every(s => dist[s.r][s.c] > 0) &&
+          ghosts.every(g => dist[g.r][g.c] > 0);
+        if (allOk) {
+          return { grid, start, stations, ghosts, bfsVerified: true };
+        }
+      }
+      throw new Error("無法產生可達的 8x8 迷宮");
+    }
+
+    /* ================= Game Lifecycle ================= */
+    function addLog(msg, tone = "normal") {
+      state.logs.unshift({ msg, tone });
+      if (state.logs.length > 35) state.logs.pop();
+      renderLogs();
+    }
+
+    function startRound(options = {}) {
+      if (!Array.isArray(QUESTIONS_DATA) || QUESTIONS_DATA.length === 0) {
+        alert("錯誤：題庫 QUESTIONS_DATA 為空。");
+        return;
+      }
+
+      if (typeof options.questionIdx === "number") {
+        state.questionIdx = options.questionIdx;
+      } else if (options.sameQuestion && state.question) {
+        // Keep current questionIdx
+      } else {
+        let nextIdx = Math.floor(Math.random() * QUESTIONS_DATA.length);
+        if (QUESTIONS_DATA.length > 1 && state.question && nextIdx === state.questionIdx) {
+          nextIdx = (nextIdx + 1) % QUESTIONS_DATA.length;
+        }
+        state.questionIdx = nextIdx;
+      }
+
+      state.question = QUESTIONS_DATA[state.questionIdx];
+
+      if (typeof options.seed === "number" && !Number.isNaN(options.seed)) {
+        state.mazeSeed = Math.floor(Math.abs(options.seed)) || 1;
+      } else if (!options.sameSeed) {
+        state.mazeSeed = Math.floor(100000 + Math.random() * 899999);
+      }
+
+      const maze = generateMaze(state.mazeSeed);
+      state.grid = maze.grid;
+      state.player = { ...maze.start };
+      state.stations = maze.stations;
+      state.ghosts = maze.ghosts;
+      state.hp = 100;
+      state.turns = 0;
+      state.currentStep = 1;
+      state.modalOpen = false;
+      state.gameStatus = "playing";
+      state.clues = {
+        h1Chosen: null,
+        sampleCollected: false,
+        testChosen: null,
+        statRevealed: false,
+        pRevealed: false,
+        markedX: null,
+        markedP: null,
+        decisionChosen: null
+      };
+      state.ghostHistory = [];
+      state.logs = [];
+      state.calcSlots = [null, null, null, null];
+      state.calcDist = null;
+      state.activeChip = null;
+      state.activeSlotIdx = null;
+      state.zTailMode = null;
+      state.zPickedCell = null;
+
+      closeModal();
+      document.getElementById("seed-input").value = state.mazeSeed;
+      populateQuestionSelect();
+      document.getElementById("bfs-badge").textContent = maze.bfsVerified ? "BFS ✓ 10/10 可達" : "BFS 檢查失敗";
+      addLog(`新局開始：${state.question.id}（${state.question.who}），迷宮種子 ${state.mazeSeed}。`, "good");
+      renderAll();
+    }
+
+    function applyDamage(amount, reason) {
+      state.hp = Math.max(0, state.hp - amount);
+      addLog(`${reason}（HP -${amount}，剩餘 ${state.hp}）`, "bad");
+      renderHud();
+      if (state.hp <= 0) {
+        state.gameStatus = "gameover";
+        return true;
+      }
+      return false;
+    }
+
+    /* ================= Movement & Ghost AI ================= */
+    function isAdjacent(r1, c1, r2, c2) {
+      return Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1;
+    }
+
+    function movePlayer(dr, dc) {
+      if (state.modalOpen || state.gameStatus !== "playing") return;
+      const nr = state.player.r + dr;
+      const nc = state.player.c + dc;
+      if (nr < 0 || nr >= 8 || nc < 0 || nc >= 8) return;
+      if (state.grid[nr][nc] !== 1) return;
+
+      state.player = { r: nr, c: nc };
+      state.turns += 1;
+
+      // 1. Check ghost collision on destination tile
+      const hitGhost = state.ghosts.find(g => g.alive && g.r === nr && g.c === nc);
+      if (hitGhost) {
+        renderAll();
+        openGhostModal(hitGhost);
+        return;
+      }
+
+      // 2. Check station on destination tile (modal freezes map before ghosts move)
+      const hitStation = state.stations.find(s => s.r === nr && s.c === nc);
+      if (hitStation) {
+        renderAll();
+        handleStationVisit(hitStation);
+        return;
+      }
+
+      // 3. Move active ghosts 1 step orthogonally (never while modal is open)
+      moveGhostsOneStep();
+      renderAll();
+    }
+
+    function moveGhostsOneStep() {
+      const rng = mulberry32(state.mazeSeed + state.turns * 1013);
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+      for (const g of state.ghosts) {
+        if (!g.alive) continue;
+        const candidates = [];
+        for (const [dr, dc] of dirs) {
+          const nr = g.r + dr;
+          const nc = g.c + dc;
+          if (nr < 0 || nr >= 8 || nc < 0 || nc >= 8) continue;
+          if (state.grid[nr][nc] !== 1) continue;
+          const occupiedByOtherGhost = state.ghosts.some(o => o.alive && o.id !== g.id && o.r === nr && o.c === nc);
+          if (occupiedByOtherGhost) continue;
+          const isStationTile = state.stations.some(s => s.r === nr && s.c === nc);
+          if (isStationTile) continue;
+          candidates.push({ r: nr, c: nc });
+        }
+        if (candidates.length === 0) continue;
+
+        const picked = candidates[Math.floor(rng() * candidates.length)];
+        g.r = picked.r;
+        g.c = picked.c;
+
+        if (g.r === state.player.r && g.c === state.player.c) {
+          renderAll();
+          openGhostModal(g);
+          return; // Stop further ghost movement once modal opens
+        }
+      }
+    }
+
+    /* ================= Modal Helpers ================= */
+    function openModal(title, subtitle, bodyHtml, options = {}) {
+      state.modalOpen = true;
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-subtitle").textContent = subtitle || "";
+      document.getElementById("modal-body").innerHTML = bodyHtml;
+      const fb = document.getElementById("modal-feedback");
+      fb.className = "feedback-box";
+      fb.textContent = "";
+      const closeBtn = document.getElementById("modal-close-btn");
+      closeBtn.style.display = options.hideClose ? "none" : "inline-flex";
+      document.getElementById("modal-backdrop").classList.add("is-open");
+    }
+
+    function showFeedback(kind, html) {
+      const fb = document.getElementById("modal-feedback");
+      fb.className = `feedback-box is-visible ${kind === "error" ? "fb-error" : kind === "ok" ? "fb-ok" : "fb-info"}`;
+      fb.innerHTML = html;
+    }
+
+    function closeModal() {
+      state.modalOpen = false;
+      document.getElementById("modal-backdrop").classList.remove("is-open");
+    }
+
+    /* ================= Ghost Concept Quiz ================= */
+    function drawConceptQuestion() {
+      const all = (CONCEPT_QUESTIONS_DATA && Array.isArray(CONCEPT_QUESTIONS_DATA.questions))
+        ? CONCEPT_QUESTIONS_DATA.questions
+        : [];
+      if (all.length === 0) return null;
+      let unused = all.filter(q => !state.usedConceptIds.has(q.id));
+      if (unused.length === 0) {
+        state.usedConceptIds.clear();
+        unused = all;
+      }
+      const picked = unused[Math.floor(Math.random() * unused.length)];
+      state.usedConceptIds.add(picked.id);
+      return picked;
+    }
+
+    function openGhostModal(ghost) {
+      const cq = drawConceptQuestion();
+      if (!cq) {
+        ghost.alive = false;
+        return;
+      }
+      addLog(`遭遇統計幽魂 #${ghost.id}（題目 #${cq.id}：${cq.topic}）`, "warn");
+
+      const optsHtml = ["A", "B", "C", "D"].map(key => `
+        <button type="button" class="btn ghost-opt-btn" data-opt="${key}">
+          <strong>${key}.</strong> ${escapeHtml(cq.options[key])}
+        </button>
+      `).join("");
+
+      const bodyHtml = `
+        <div class="scenario-banner">
+          <span class="badge badge-violet">${escapeHtml(cq.topic)}</span>
+          <span class="badge badge-accent">觀念題 #${cq.id}</span>
+          <p style="margin:8px 0 0;font-weight:600;">${escapeHtml(cq.question)}</p>
+        </div>
+        <div class="ghost-opts" id="ghost-opts">${optsHtml}</div>
+        <div style="margin-top:12px;display:none;" id="ghost-continue-wrap">
+          <button type="button" class="btn btn-primary" id="ghost-continue-btn">繼續探索迷宮</button>
+        </div>
+      `;
+
+      openModal(`👻 統計幽魂攔路（幽魂 #${ghost.id}）`, "答對不受傷，答錯扣 10 HP；作答後幽魂會消散。", bodyHtml, { hideClose: true });
+
+      const optsContainer = document.getElementById("ghost-opts");
+      optsContainer.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const chosen = btn.dataset.opt;
+          const correct = chosen === cq.answer;
+          optsContainer.querySelectorAll("button").forEach(b => { b.disabled = true; });
+          ghost.alive = false; // Disappears after answering
+
+          state.ghostHistory.push({
+            id: cq.id,
+            topic: cq.topic,
+            question: cq.question,
+            chosen,
+            answer: cq.answer,
+            correct
+          });
+
+          if (correct) {
+            addLog(`擊退統計幽魂 #${ghost.id}！觀念題 #${cq.id} 答對（0 傷害）。`, "good");
+            showFeedback("ok", `<strong>✓ 答對了！（未受傷害）</strong><br/>解析：${escapeHtml(cq.explanation)}`);
+          } else {
+            const died = applyDamage(10, `統計幽魂 #${ghost.id} 觀念題答錯（選 ${chosen}，正解 ${cq.answer}）`);
+            showFeedback("error", `<strong>✗ 答錯了！正確答案為 ${cq.answer}（HP -10）</strong><br/>解析：${escapeHtml(cq.explanation)}`);
+            if (died) {
+              document.getElementById("ghost-continue-btn").textContent = "查看結算畫面";
+              document.getElementById("ghost-continue-btn").onclick = () => {
+                closeModal();
+                openGameOverModal();
+              };
+            }
+          }
+
+          renderAll();
+          const wrap = document.getElementById("ghost-continue-wrap");
+          wrap.style.display = "block";
+          if (state.hp > 0) {
+            document.getElementById("ghost-continue-btn").onclick = () => {
+              closeModal();
+              renderAll();
+            };
+          }
+        });
+      });
+    }
+
+    /* ================= Stations 1..5 ================= */
+    function handleStationVisit(station) {
+      if (station.id > state.currentStep) {
+        const expected = STATION_META[state.currentStep - 1];
+        const died = applyDamage(20, `跳關誤入第 ${station.id} 站【${station.name}】`);
+        openModal(
+          `⛔ 順序錯誤：第 ${station.id} 站【${station.name}】尚未解鎖`,
+          "必須依照 1 → 2 → 3 → 4 → 5 順序完成檢定關卡",
+          `<p>你目前位於第 <strong>${state.currentStep}</strong> 階段，必須先完成 <strong>第 ${expected.id} 站：${expected.icon} ${expected.name}</strong>，才能前往後續關卡。</p>
+           <div style="margin-top:12px;"><button type="button" class="btn btn-primary" id="order-ack-btn">${died ? "前往結算畫面" : "返回迷宮"}</button></div>`,
+          { hideClose: died }
+        );
+        showFeedback("error", "違規跳關扣除 <strong>20 HP</strong>！");
+        document.getElementById("order-ack-btn").onclick = () => {
+          closeModal();
+          if (died) openGameOverModal();
+        };
+        return;
+      }
+
+      const reviewMode = station.id < state.currentStep;
+      if (station.id === 1) openStation1(reviewMode);
+      else if (station.id === 2) openStation2(reviewMode);
+      else if (station.id === 3) openStation3(reviewMode);
+      else if (station.id === 4) openStation4(reviewMode);
+      else if (station.id === 5) openStation5();
+    }
+
+    function openStation1(reviewMode) {
+      const q = state.question;
+      const sdHint = q.test === "z" ? "已知母體標準差 σ" : "母體標準差 σ 未知（使用樣本標準差 s）";
+      const claimText = q.claim ? q.claim : `檢驗 ${q.who} 的「${q.measure}」是否與基準 ${q.mu0} ${q.unit} 有顯著差異。`;
+
+      const choices = [
+        { h1: "lt", title: "左尾檢定 (<)", desc: `H₀: μ ≥ ${q.mu0}  vs  H₁: μ < ${q.mu0}` },
+        { h1: "gt", title: "右尾檢定 (>)", desc: `H₀: μ ≤ ${q.mu0}  vs  H₁: μ > ${q.mu0}` },
+        { h1: "ne", title: "雙尾檢定 (≠)", desc: `H₀: μ = ${q.mu0}  vs  H₁: μ ≠ ${q.mu0}` }
+      ];
+
+      const bodyHtml = `
+        <div class="scenario-banner">
+          <div><strong>對象：</strong>${escapeHtml(q.who)} ｜ <strong>指標：</strong>${escapeHtml(q.measure)}（單位：${escapeHtml(q.unit)}）</div>
+          <div><strong>基準值 μ₀：</strong>${q.mu0} ${escapeHtml(q.unit)} ｜ <strong>顯著水準 α：</strong>${q.alpha} ｜ <strong>標準差資訊：</strong>${sdHint}</div>
+          <div style="margin-top:6px;"><strong>傳聞主張：</strong>${escapeHtml(claimText)}</div>
+        </div>
+        <p>${reviewMode ? "✅ 本站已完成（回顧模式，無懲罰）：" : "請根據傳聞方向選擇正確的假設對（H₀ vs H₁）："}</p>
+        <div class="choice-grid" id="s1-choices">
+          ${choices.map(c => `
+            <button type="button" class="choice-card ${reviewMode && c.h1 === q.h1 ? "is-selected" : ""}" data-h1="${c.h1}" ${reviewMode ? "disabled" : ""}>
+              <div style="font-weight:700;margin-bottom:4px;">${c.title}</div>
+              <div style="font-family:var(--font-mono);font-size:0.84rem;color:var(--accent);">${c.desc}</div>
+            </button>
+          `).join("")}
+        </div>
+        ${reviewMode ? `<div style="margin-top:12px;"><button type="button" class="btn btn-primary" id="s1-done-btn">關閉回顧</button></div>` : ""}
+      `;
+
+      openModal("⚖️ 第 1 站：假設建立機", reviewMode ? "已解鎖回顧模式" : "建立正確的虛無假設與對立假設", bodyHtml);
+
+      if (reviewMode) {
+        showFeedback("ok", `已確認假設方向：<strong>${h1Label(q.h1)}</strong>（H₀: μ ${formatH0Symbol(q.h1)} ${q.mu0}, H₁: μ ${formatH1Symbol(q.h1)} ${q.mu0}）`);
+        document.getElementById("s1-done-btn").onclick = closeModal;
+        return;
+      }
+
+      document.getElementById("s1-choices").querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const picked = btn.dataset.h1;
+          if (picked === q.h1) {
+            state.clues.h1Chosen = picked;
+            state.currentStep = 2;
+            addLog(`第 1 站完成：確立 ${h1Label(q.h1)}。`, "good");
+            renderAll();
+            showFeedback("ok", `✓ 建立成功！對立假設為 <strong>H₁: μ ${formatH1Symbol(q.h1)} ${q.mu0}</strong>。<br/>下一步請前往 <strong>第 2 站：📦 抽樣資訊包</strong>。`);
+            document.getElementById("s1-choices").querySelectorAll("button").forEach(b => { b.disabled = true; });
+            btn.classList.add("is-selected");
+            const nextWrap = document.createElement("div");
+            nextWrap.style.marginTop = "12px";
+            nextWrap.innerHTML = `<button type="button" class="btn btn-primary" id="s1-next-btn">前往探索第 2 站</button>`;
+            document.getElementById("modal-body").appendChild(nextWrap);
+            document.getElementById("s1-next-btn").onclick = closeModal;
+          } else {
+            const died = applyDamage(20, `第 1 站假設方向選錯（選 ${h1Label(picked)}）`);
+            showFeedback("error", `✗ 方向不符（HP -20）！提示：請仔細閱讀傳聞中的關鍵字——「低於／少於／縮短」對應左尾 (<)、「高於／超過／增加」對應右尾 (>)、「不同／改變／有差異」對應雙尾 (≠)。`);
+            if (died) {
+              closeModal();
+              openGameOverModal();
+            }
+          }
+        });
+      });
+    }
+
+    function openStation2(reviewMode) {
+      const q = state.question;
+      const sdLabel = q.test === "z" ? "母體標準差 σ" : "樣本標準差 s";
+      const sdVal = q.test === "z" ? q.sigma : q.s;
+
+      const bodyHtml = `
+        <div class="scenario-banner">
+          <p style="margin:0 0 8px;">現場調查小組剛傳回抽樣結果：</p>
+          <div class="clues-grid">
+            <div class="clue-item"><span class="clue-k">樣本數 n</span><span class="clue-v">${q.n}</span></div>
+            <div class="clue-item"><span class="clue-k">樣本平均數 x̄</span><span class="clue-v">${q.xbar} ${escapeHtml(q.unit)}</span></div>
+            <div class="clue-item clue-item-wide"><span class="clue-k">${sdLabel}</span><span class="clue-v">${sdVal} ${escapeHtml(q.unit)}</span></div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="button" class="btn btn-primary" id="btn-collect-clues">
+            ${reviewMode ? "✓ 關閉回顧" : "📥 收入線索面板並前往第 3 站"}
+          </button>
+        </div>
+      `;
+
+      openModal("📦 第 2 站：抽樣資訊包", reviewMode ? "已解鎖回顧模式" : "收集實地抽樣數據", bodyHtml);
+      if (reviewMode) {
+        showFeedback("ok", "抽樣數據已收錄於右側「線索面板」。");
+        document.getElementById("btn-collect-clues").onclick = closeModal;
+        return;
+      }
+
+      document.getElementById("btn-collect-clues").onclick = () => {
+        state.clues.sampleCollected = true;
+        state.currentStep = 3;
+        addLog(`第 2 站完成：取得 n=${q.n}, x̄=${q.xbar}, ${q.test === "z" ? "σ" : "s"}=${sdVal}。`, "good");
+        renderAll();
+        closeModal();
+      };
+    }
+
+    function openStation3(reviewMode) {
+      const q = state.question;
+      const sdKey = q.test === "z" ? "sigma" : "s";
+      const sdLabel = q.test === "z" ? `σ = ${q.sigma}` : `s = ${q.s}`;
+
+      if (reviewMode) {
+        const bodyHtml = `
+          <div class="summary-box">
+            <div><strong>檢定分布：</strong>${q.test.toUpperCase()} 檢定（${q.test === "t" ? `自由度 df = ${q.df}` : "已知母體標準差"}）</div>
+            <div><strong>標準誤 SE：</strong>${q.se.toFixed(4)}</div>
+            <div><strong>檢定統計量 ${q.test}：</strong><span style="color:var(--teal);font-weight:700;">${q.stat.toFixed(4)}</span></div>
+          </div>
+          <button type="button" class="btn btn-primary" id="s3-close-btn">關閉回顧</button>
+        `;
+        openModal("🧮 第 3 站：統計量計算器", "已解鎖回顧模式", bodyHtml);
+        document.getElementById("s3-close-btn").onclick = closeModal;
+        return;
+      }
+
+      const chips = [
+        { key: "xbar", label: `x̄ = ${q.xbar}` },
+        { key: "mu0", label: `μ₀ = ${q.mu0}` },
+        { key: sdKey, label: sdLabel },
+        { key: "n", label: `n = ${q.n}` }
+      ];
+
+      const bodyHtml = `
+        <p style="margin-top:0;">步驟 1：選擇正確的檢定統計量分布：</p>
+        <div class="tail-selector" id="s3-dist-btns">
+          <button type="button" class="btn ${state.calcDist === "z" ? "btn-gold" : ""}" data-dist="z">Z 檢定（已知 σ）</button>
+          <button type="button" class="btn ${state.calcDist === "t" ? "btn-gold" : ""}" data-dist="t">t 檢定（未知 σ，用 s）</button>
+        </div>
+        <p style="margin:10px 0 6px;">步驟 2：拖曳或點擊線索籌碼填入公式槽位（點擊已填槽位可退回）：</p>
+        <div class="chips-tray" id="s3-chips">
+          ${chips.map(c => `<button type="button" class="chip" draggable="true" data-key="${c.key}">${c.label}</button>`).join("")}
+        </div>
+        <div class="formula-box">
+          <div class="formula-row">
+            <span>(</span>
+            <button type="button" class="slot" data-slot="0">[ 槽位 1 ]</button>
+            <span>−</span>
+            <button type="button" class="slot" data-slot="1">[ 槽位 2 ]</button>
+            <span>)</span>
+          </div>
+          <div class="formula-bar"></div>
+          <div class="formula-row">
+            <span>(</span>
+            <button type="button" class="slot" data-slot="2">[ 槽位 3 ]</button>
+            <span>÷ √(</span>
+            <button type="button" class="slot" data-slot="3">[ 槽位 4 ]</button>
+            <span>))</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btn-calc-stat">開始計算</button>
+          <button type="button" class="btn" id="btn-reset-calc">清空槽位</button>
+        </div>
+      `;
+
+      openModal("🧮 第 3 站：統計量計算器", "組裝檢定統計量公式並計算", bodyHtml);
+
+      const chipMap = Object.fromEntries(chips.map(c => [c.key, c.label]));
+      const syncCalcUI = () => {
+        document.querySelectorAll("#s3-dist-btns button").forEach(b => {
+          b.classList.toggle("btn-gold", b.dataset.dist === state.calcDist);
+        });
+        document.querySelectorAll("#s3-chips .chip").forEach(ch => {
+          const used = state.calcSlots.includes(ch.dataset.key);
+          ch.classList.toggle("is-used", used);
+          ch.classList.toggle("is-active-chip", state.activeChip === ch.dataset.key);
+        });
+        document.querySelectorAll(".slot").forEach(sl => {
+          const idx = Number(sl.dataset.slot);
+          const key = state.calcSlots[idx];
+          sl.classList.toggle("is-filled", Boolean(key));
+          sl.classList.toggle("is-target", state.activeSlotIdx === idx);
+          sl.textContent = key ? chipMap[key] : `[ 槽位 ${idx + 1} ]`;
+        });
+      };
+
+      const placeKeyIntoSlot = (key, slotIdx) => {
+        const prevIdx = state.calcSlots.indexOf(key);
+        if (prevIdx !== -1) state.calcSlots[prevIdx] = null;
+        state.calcSlots[slotIdx] = key;
+        state.activeChip = null;
+        state.activeSlotIdx = null;
+        syncCalcUI();
+      };
+
+      document.querySelectorAll("#s3-dist-btns button").forEach(b => {
+        b.onclick = () => {
+          state.calcDist = b.dataset.dist;
+          syncCalcUI();
+        };
+      });
+
+      document.querySelectorAll("#s3-chips .chip").forEach(ch => {
+        ch.addEventListener("dragstart", e => {
+          e.dataTransfer.setData("text/plain", ch.dataset.key);
+        });
+        ch.addEventListener("click", () => {
+          const key = ch.dataset.key;
+          if (state.activeSlotIdx !== null) {
+            placeKeyIntoSlot(key, state.activeSlotIdx);
+            return;
+          }
+          // Auto-fill next empty slot if clicked directly
+          const emptyIdx = state.calcSlots.indexOf(null);
+          if (emptyIdx !== -1 && !state.calcSlots.includes(key)) {
+            placeKeyIntoSlot(key, emptyIdx);
+          } else {
+            state.activeChip = state.activeChip === key ? null : key;
+            syncCalcUI();
+          }
+        });
+      });
+
+      document.querySelectorAll(".slot").forEach(sl => {
+        const idx = Number(sl.dataset.slot);
+        sl.addEventListener("dragover", e => e.preventDefault());
+        sl.addEventListener("drop", e => {
+          e.preventDefault();
+          const key = e.dataTransfer.getData("text/plain");
+          if (key && chipMap[key]) placeKeyIntoSlot(key, idx);
+        });
+        sl.addEventListener("click", () => {
+          if (state.activeChip) {
+            placeKeyIntoSlot(state.activeChip, idx);
+          } else if (state.calcSlots[idx] !== null) {
+            state.calcSlots[idx] = null;
+            syncCalcUI();
+          } else {
+            state.activeSlotIdx = state.activeSlotIdx === idx ? null : idx;
+            syncCalcUI();
+          }
+        });
+      });
+
+      document.getElementById("btn-reset-calc").onclick = () => {
+        state.calcSlots = [null, null, null, null];
+        state.activeChip = null;
+        state.activeSlotIdx = null;
+        syncCalcUI();
+      };
+
+      document.getElementById("btn-calc-stat").onclick = () => {
+        const expectedSlots = ["xbar", "mu0", sdKey, "n"];
+        if (!state.calcDist) {
+          showFeedback("info", "請先選擇檢定分布（Z 檢定或 t 檢定）。");
+          return;
+        }
+        if (state.calcSlots.some(s => s === null)) {
+          showFeedback("info", "請將 4 個公式槽位全部填入對應線索後再開始計算。");
+          return;
+        }
+
+        const distOk = state.calcDist === q.test;
+        const slotsOk = expectedSlots.every((k, i) => state.calcSlots[i] === k);
+        if (distOk && slotsOk) {
+          state.clues.testChosen = q.test;
+          state.clues.statRevealed = true;
+          state.currentStep = 4;
+          addLog(`第 3 站完成：${q.test} = ${q.stat.toFixed(4)}。`, "good");
+          renderAll();
+          showFeedback("ok", `✓ 計算正確！檢定統計量 <strong>${q.test} = ${q.stat.toFixed(4)}</strong>（標準誤 SE = ${q.se.toFixed(4)}${q.test === "t" ? `, df = ${q.df}` : ""}）。<br/>請前往 <strong>第 4 站：📊 P值對照表</strong>。`);
+          document.getElementById("btn-calc-stat").disabled = true;
+          const nextBtn = document.createElement("button");
+          nextBtn.type = "button";
+          nextBtn.className = "btn btn-teal";
+          nextBtn.textContent = "繼續探索第 4 站";
+          nextBtn.onclick = closeModal;
+          document.getElementById("btn-calc-stat").parentElement.appendChild(nextBtn);
+        } else {
+          let hint = "";
+          if (!distOk) {
+            hint = q.test === "z"
+              ? "本題已知母體標準差 σ，應選 Z 檢定。"
+              : "本題母體標準差 σ 未知、僅有樣本標準差 s，應選 t 檢定。";
+          } else if (state.calcSlots[0] !== "xbar" || state.calcSlots[1] !== "mu0") {
+            hint = "分子應為「樣本平均數 x̄ − 基準值 μ₀」，請檢查槽位 1 與槽位 2 的順序。";
+          } else {
+            hint = "分母為標準誤 SE = 標準差 ÷ √n，槽位 3 為標準差、槽位 4 為樣本數 n。";
+          }
+          const died = applyDamage(20, `第 3 站統計量計算器設定錯誤`);
+          showFeedback("error", `✗ 公式或分布不正確（HP -20）！<br/>診斷提示：${hint}`);
+          if (died) {
+            closeModal();
+            openGameOverModal();
+          }
+        }
+      };
+
+      syncCalcUI();
+    }
+
+    function openStation4(reviewMode) {
+      const q = state.question;
+      const lt = q.lookup_table;
+
+      if (reviewMode) {
+        openModal(
+          "📊 第 4 站：P值對照表",
+          "已解鎖回顧模式",
+          `<div class="summary-box">
+             <div><strong>查表類型：</strong>${lt.type.toUpperCase()} 分布表${lt.type === "t" ? `（df = ${lt.df}）` : ""}</div>
+             <div><strong>對應檢定：</strong>${lt.two_tailed ? "雙尾檢定 (×2)" : "單尾直讀 (×1)"}</div>
+             <div><strong>精確 p 值：</strong><span style="color:var(--teal);font-weight:700;">${q.p.toFixed(6)}</span></div>
+           </div>
+           <button type="button" class="btn btn-primary" id="s4-close-btn">關閉回顧</button>`
+        );
+        document.getElementById("s4-close-btn").onclick = closeModal;
+        return;
+      }
+
+      if (lt.type === "z") {
+        state.zTailMode = null;
+        state.zPickedCell = null;
+
+        const headerCols = lt.col_labels.map(c => `<th>${escapeHtml(c)}</th>`).join("");
+        const rowsHtml = lt.row_labels.map((rl, rIdx) => {
+          const cells = lt.upper_tail_matrix[rIdx].map((val, cIdx) => `
+            <td>
+              <button type="button" class="tbl-cell-btn" data-r="${rIdx}" data-c="${cIdx}" data-val="${val}">
+                ${Number(val).toFixed(4)}
+              </button>
+            </td>
+          `).join("");
+          return `<tr><th>${escapeHtml(rl)}</th>${cells}</tr>`;
+        }).join("");
+
+        const bodyHtml = `
+          <div class="scenario-banner">
+            <strong>已知條件：</strong>|z| ≈ <code>${Number(lt.z_abs_rounded).toFixed(2)}</code>，對立假設為 <strong>${h1Label(q.h1)}</strong>。<br/>
+            表格數值為右尾面積 <code>P(Z ≥ |z|)</code>（上尾機率）。請先選擇「單尾直讀」或「雙尾 ×2」，並點選對應的儲存格後按確認。
+          </div>
+          <div class="tail-selector" id="z-tail-selector">
+            <button type="button" class="btn" data-tail="one">單尾直讀（p = 表值）</button>
+            <button type="button" class="btn" data-tail="two">雙尾 ×2（p = 表值 × 2）</button>
+          </div>
+          <div class="clue-item" id="z-preview-box">
+            <span class="clue-k">目前選取</span>
+            <span class="clue-v" id="z-preview-text">尚未選取儲存格</span>
+          </div>
+          <div class="table-scroll">
+            <table class="lookup-tbl" id="z-lookup-table">
+              <thead><tr><th>z</th>${headerCols}</tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="btn-confirm-z">確認對照 P 值</button>
+          </div>
+        `;
+
+        openModal("📊 第 4 站：Z 檢定 P 值對照表", "請選擇尾數乘數並點選對應的 |z| 儲存格", bodyHtml);
+
+        const updatePreview = () => {
+          const el = document.getElementById("z-preview-text");
+          if (!state.zPickedCell) {
+            el.textContent = "尚未選取儲存格";
+            return;
+          }
+          const { r, c, val } = state.zPickedCell;
+          const zStr = `${lt.row_labels[r]} + ${lt.col_labels[c]}`;
+          const mult = state.zTailMode === "two" ? 2 : 1;
+          const tailNote = state.zTailMode === "two" ? "雙尾 ×2" : state.zTailMode === "one" ? "單尾直讀" : "未選單/雙尾";
+          el.textContent = `|z|=${zStr}，表值=${Number(val).toFixed(4)}，${tailNote}${state.zTailMode ? ` → p ≈ ${(val * mult).toFixed(4)}` : ""}`;
+        };
+
+        document.querySelectorAll("#z-tail-selector button").forEach(btn => {
+          btn.onclick = () => {
+            state.zTailMode = btn.dataset.tail;
+            document.querySelectorAll("#z-tail-selector button").forEach(b => {
+              b.classList.toggle("btn-gold", b.dataset.tail === state.zTailMode);
+            });
+            updatePreview();
+          };
+        });
+
+        document.getElementById("z-lookup-table").addEventListener("click", e => {
+          const btn = e.target.closest(".tbl-cell-btn");
+          if (!btn) return;
+          document.querySelectorAll("#z-lookup-table .tbl-cell-btn.is-picked").forEach(x => x.classList.remove("is-picked"));
+          btn.classList.add("is-picked");
+          state.zPickedCell = {
+            r: Number(btn.dataset.r),
+            c: Number(btn.dataset.c),
+            val: Number(btn.dataset.val)
+          };
+          updatePreview();
+        });
+
+        document.getElementById("btn-confirm-z").onclick = () => {
+          if (!state.zTailMode) {
+            showFeedback("info", "請先選擇「單尾直讀」或「雙尾 ×2」。");
+            return;
+          }
+          if (!state.zPickedCell) {
+            showFeedback("info", "請先在對照表中點選對應 |z| 的儲存格。");
+            return;
+          }
+          const expectedTail = lt.two_tailed ? "two" : "one";
+          const cellOk = state.zPickedCell.r === lt.target_row_idx && state.zPickedCell.c === lt.target_col_idx;
+          const tailOk = state.zTailMode === expectedTail;
+
+          if (cellOk && tailOk) {
+            state.clues.pRevealed = true;
+            state.currentStep = 5;
+            addLog(`第 4 站完成：查表得 p ≈ ${Number(lt.target_p).toFixed(4)}（精確 p = ${q.p.toFixed(4)}）。`, "good");
+            renderAll();
+            showFeedback("ok", `✓ 查表正確！對照 p 值為 <strong>${Number(lt.target_p).toFixed(4)}</strong>（R 精確值 ${q.p.toFixed(6)}）。<br/>請前往最終站 <strong>第 5 站：🏛️ 裁決庭</strong>！`);
+            document.getElementById("btn-confirm-z").disabled = true;
+            const nextBtn = document.createElement("button");
+            nextBtn.type = "button";
+            nextBtn.className = "btn btn-teal";
+            nextBtn.textContent = "繼續前往第 5 站";
+            nextBtn.onclick = closeModal;
+            document.getElementById("btn-confirm-z").parentElement.appendChild(nextBtn);
+          } else {
+            const hint = !tailOk
+              ? `對立假設 H₁ 為 ${h1Label(q.h1)}，應選擇「${lt.two_tailed ? "雙尾 ×2" : "單尾直讀"}」。`
+              : `|z| ≈ ${Number(lt.z_abs_rounded).toFixed(2)}，請核對列標籤「${lt.row_labels[lt.target_row_idx]}」與欄標籤「${lt.col_labels[lt.target_col_idx]}」。`;
+            const died = applyDamage(20, "第 4 站 Z 查表錯誤");
+            showFeedback("error", `✗ 查表或尾數設定錯誤（HP -20）！<br/>提示：${hint}`);
+            if (died) {
+              closeModal();
+              openGameOverModal();
+            }
+          }
+        };
+      } else {
+        // Student-t table
+        const rowsHtml = lt.rows.map((row, idx) => `
+          <tr>
+            <th>${Number(row.t_abs).toFixed(2)}</th>
+            <td>
+              <button type="button" class="tbl-cell-btn" data-row-idx="${idx}" data-tail="one">
+                ${Number(row.p_one_tail).toFixed(4)}
+              </button>
+            </td>
+            <td>
+              <button type="button" class="tbl-cell-btn" data-row-idx="${idx}" data-tail="two">
+                ${Number(row.p_two_tail).toFixed(4)}
+              </button>
+            </td>
+          </tr>
+        `).join("");
+
+        const bodyHtml = `
+          <div class="scenario-banner">
+            <strong>已知條件：</strong>自由度 <code>df = ${lt.df}</code>，檢定統計量 <code>|t| ≈ ${Number(lt.t_abs_rounded).toFixed(2)}</code>，對立假設為 <strong>${h1Label(q.h1)}</strong>。<br/>
+            請在下表中直接點擊對應 <code>|t|</code> 與單／雙尾欄位的 p 值儲存格。
+          </div>
+          <div class="table-scroll">
+            <table class="lookup-tbl" id="t-lookup-table">
+              <thead>
+                <tr>
+                  <th>|t| (df=${lt.df})</th>
+                  <th>單尾 p 值 (p_one_tail)</th>
+                  <th>雙尾 p 值 (p_two_tail)</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+
+        openModal(`📊 第 4 站：t 檢定 P 值對照表（df = ${lt.df}）`, "點選符合 |t| 與檢定方向的 p 值儲存格", bodyHtml);
+
+        document.getElementById("t-lookup-table").addEventListener("click", e => {
+          const btn = e.target.closest(".tbl-cell-btn");
+          if (!btn || btn.disabled) return;
+          const rowIdx = Number(btn.dataset.rowIdx);
+          const tail = btn.dataset.tail;
+          const row = lt.rows[rowIdx];
+          const expectedTail = lt.two_tailed ? "two" : "one";
+
+          if (row.is_target && tail === expectedTail) {
+            document.querySelectorAll("#t-lookup-table .tbl-cell-btn").forEach(b => { b.disabled = true; });
+            btn.classList.add("is-picked");
+            state.clues.pRevealed = true;
+            state.currentStep = 5;
+            addLog(`第 4 站完成：查 t 表得 p = ${q.p.toFixed(4)}。`, "good");
+            renderAll();
+            showFeedback("ok", `✓ 查表正確！p 值為 <strong>${Number(lt.target_p).toFixed(4)}</strong>（R 精確值 ${q.p.toFixed(6)}）。<br/>請前往最終站 <strong>第 5 站：🏛️ 裁決庭</strong>！`);
+            const nextWrap = document.createElement("div");
+            nextWrap.style.marginTop = "12px";
+            nextWrap.innerHTML = `<button type="button" class="btn btn-teal" id="s4-t-next">繼續前往第 5 站</button>`;
+            document.getElementById("modal-body").appendChild(nextWrap);
+            document.getElementById("s4-t-next").onclick = closeModal;
+          } else {
+            const hint = !row.is_target
+              ? `請找出最接近 |t| ≈ ${Number(lt.t_abs_rounded).toFixed(2)} 的那一列。`
+              : `對立假設 H₁ 為 ${h1Label(q.h1)}，應點選「${lt.two_tailed ? "雙尾 p 值" : "單尾 p 值"}」欄位。`;
+            const died = applyDamage(20, "第 4 站 t 查表錯誤");
+            showFeedback("error", `✗ 選取錯誤（HP -20）！<br/>提示：${hint}`);
+            if (died) {
+              closeModal();
+              openGameOverModal();
+            }
+          }
+        });
+      }
+    }
+
+    /* ================= Station 5: Interactive SVG PDF Court ================= */
+    function openStation5() {
+      const q = state.question;
+      const pdf = q.pdf_curve;
+      const xMin = Number(pdf.x_min);
+      const xMax = Number(pdf.x_max);
+      const pts = pdf.points;
+      const yMax = Math.max(...pts.map(p => p.y)) * 1.15;
+
+      const W = 640;
+      const H = 260;
+      const padL = 44;
+      const padR = 24;
+      const padT = 26;
+      const padB = 42;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const toX = x => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+      const toY = y => padT + plotH - (y / yMax) * plotH;
+      const fromSvgX = svgX => {
+        const clamped = Math.max(padL, Math.min(W - padR, svgX));
+        return xMin + ((clamped - padL) / plotW) * (xMax - xMin);
+      };
+
+      const yAt = x => {
+        if (x <= pts[0].x) return pts[0].y;
+        if (x >= pts[pts.length - 1].x) return pts[pts.length - 1].y;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p1 = pts[i];
+          const p2 = pts[i + 1];
+          if (x >= p1.x && x <= p2.x) {
+            const t = (x - p1.x) / (p2.x - p1.x || 1);
+            return p1.y + t * (p2.y - p1.y);
+          }
+        }
+        return 0;
+      };
+
+      const buildAreaPath = (a, b) => {
+        const lo = Math.max(xMin, a);
+        const hi = Math.min(xMax, b);
+        if (hi <= lo) return "";
+        const inner = pts.filter(p => p.x > lo && p.x < hi);
+        const seg = [{ x: lo, y: yAt(lo) }, ...inner, { x: hi, y: yAt(hi) }];
+        let d = `M ${toX(lo).toFixed(2)} ${toY(0).toFixed(2)} `;
+        for (const p of seg) {
+          d += `L ${toX(p.x).toFixed(2)} ${toY(p.y).toFixed(2)} `;
+        }
+        d += `L ${toX(hi).toFixed(2)} ${toY(0).toFixed(2)} Z`;
+        return d;
+      };
+
+      const curvePath = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${toX(p.x).toFixed(2)} ${toY(p.y).toFixed(2)}`).join(" ");
+
+      // Rejection regions from pdf.crit_cutoffs
+      const cutoffs = (pdf.crit_cutoffs || []).map(Number).sort((a, b) => a - b);
+      let rejectPaths = "";
+      let critMarkers = "";
+      if (q.h1 === "lt") {
+        const c = cutoffs[0];
+        rejectPaths += `<path d="${buildAreaPath(xMin, c)}" fill="url(#pat-reject)" stroke="#fb7185" stroke-width="1" />`;
+        critMarkers += `<line x1="${toX(c)}" y1="${padT}" x2="${toX(c)}" y2="${padT + plotH}" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,4" />
+          <text x="${toX(c)}" y="${padT - 6}" fill="#fda4af" font-size="11" text-anchor="middle">臨界值 ${c.toFixed(2)}</text>`;
+      } else if (q.h1 === "gt") {
+        const c = cutoffs[cutoffs.length - 1];
+        rejectPaths += `<path d="${buildAreaPath(c, xMax)}" fill="url(#pat-reject)" stroke="#fb7185" stroke-width="1" />`;
+        critMarkers += `<line x1="${toX(c)}" y1="${padT}" x2="${toX(c)}" y2="${padT + plotH}" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,4" />
+          <text x="${toX(c)}" y="${padT - 6}" fill="#fda4af" font-size="11" text-anchor="middle">臨界值 ${c.toFixed(2)}</text>`;
+      } else {
+        const cNeg = cutoffs.length >= 2 ? cutoffs[0] : -Math.abs(cutoffs[0]);
+        const cPos = cutoffs.length >= 2 ? cutoffs[1] : Math.abs(cutoffs[0]);
+        rejectPaths += `<path d="${buildAreaPath(xMin, cNeg)}" fill="url(#pat-reject)" stroke="#fb7185" stroke-width="1" />`;
+        rejectPaths += `<path d="${buildAreaPath(cPos, xMax)}" fill="url(#pat-reject)" stroke="#fb7185" stroke-width="1" />`;
+        critMarkers += `
+          <line x1="${toX(cNeg)}" y1="${padT}" x2="${toX(cNeg)}" y2="${padT + plotH}" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,4" />
+          <text x="${toX(cNeg)}" y="${padT - 6}" fill="#fda4af" font-size="11" text-anchor="middle">${cNeg.toFixed(2)}</text>
+          <line x1="${toX(cPos)}" y1="${padT}" x2="${toX(cPos)}" y2="${padT + plotH}" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,4" />
+          <text x="${toX(cPos)}" y="${padT - 6}" fill="#fda4af" font-size="11" text-anchor="middle">+${cPos.toFixed(2)}</text>
+        `;
+      }
+
+      const ticks = [];
+      for (let tx = Math.ceil(xMin); tx <= Math.floor(xMax); tx++) {
+        ticks.push(`<line x1="${toX(tx)}" y1="${padT + plotH}" x2="${toX(tx)}" y2="${padT + plotH + 5}" stroke="#64748b" />
+          <text x="${toX(tx)}" y="${padT + plotH + 18}" fill="#94a3b8" font-size="11" text-anchor="middle">${tx}</text>`);
+      }
+
+      let currentX = 0;
+      const bodyHtml = `
+        <div class="scenario-banner">
+          <strong>目標任務：</strong>請在機率密度分布圖（${q.test.toUpperCase()} 分布${q.test === "t" ? `, df=${q.df}` : ""}）上拖曳橫軸統計量標記至 <code>${q.test} ≈ ${q.stat.toFixed(2)}</code>（對立假設：<strong>${h1Label(q.h1)}</strong>），觀察動態 p 值陰影面積與紅色斜線拒絕域（α = ${q.alpha}），最後做出最終裁決！
+        </div>
+        <div class="svg-court-wrap">
+          <svg class="pdf-svg" id="pdf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="機率密度分布圖與拒絕域">
+            <defs>
+              <pattern id="pat-reject" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="rgba(251, 113, 133, 0.20)" />
+                <line x1="0" y1="0" x2="0" y2="8" stroke="#fb7185" stroke-width="2.5" />
+              </pattern>
+              <pattern id="pat-pval" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                <rect width="7" height="7" fill="rgba(56, 189, 248, 0.25)" />
+                <circle cx="3.5" cy="3.5" r="1.4" fill="#38bdf8" />
+              </pattern>
+            </defs>
+            <g id="pdf-pval-layer"></g>
+            <g>${rejectPaths}</g>
+            <path d="${curvePath}" fill="none" stroke="#e2e8f0" stroke-width="2.5" />
+            <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1.5" />
+            ${ticks.join("")}
+            ${critMarkers}
+            <g id="pdf-marker-layer"></g>
+          </svg>
+          <div class="legend" style="margin-top:6px;">
+            <span class="legend-item"><span style="display:inline-block;width:14px;height:10px;background:repeating-linear-gradient(45deg,#fb7185,#fb7185 2px,transparent 2px,transparent 5px);border:1px solid #fb7185;"></span> 拒絕域 (α = ${q.alpha})</span>
+            <span class="legend-item"><span style="display:inline-block;width:14px;height:10px;background:rgba(56,189,248,0.45);border:1px solid #38bdf8;"></span> 動態 p 值面積</span>
+          </div>
+        </div>
+        <div class="slider-row">
+          <label for="stat-slider" style="font-size:0.86rem;font-weight:700;">調整標記位置：</label>
+          <input type="range" id="stat-slider" min="${xMin}" max="${xMax}" step="0.01" value="0" />
+        </div>
+        <div class="court-readout">
+          <div class="clue-item"><span class="clue-k">目前標記統計量 x</span><span class="clue-v" id="court-x">0.00</span></div>
+          <div class="clue-item"><span class="clue-k">對應 p 值陰影面積</span><span class="clue-v" id="court-p">0.5000</span></div>
+          <div class="clue-item"><span class="clue-k">顯著水準 α / 目標統計量</span><span class="clue-v">α=${q.alpha} / 目標 ${q.stat.toFixed(2)}</span></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" class="btn btn-danger" id="btn-verdict-reject">🔨 裁決：拒絕 H0</button>
+          <button type="button" class="btn btn-teal" id="btn-verdict-keep">🛡️ 裁決：不拒絕 H0</button>
+        </div>
+      `;
+
+      openModal("🏛️ 第 5 站：裁決庭", "定位統計量於分布圖並做出最終假設裁決", bodyHtml);
+
+      const svg = document.getElementById("pdf-svg");
+      const pvalLayer = document.getElementById("pdf-pval-layer");
+      const markerLayer = document.getElementById("pdf-marker-layer");
+      const slider = document.getElementById("stat-slider");
+
+      const updateMarker = (newX) => {
+        currentX = Math.max(xMin, Math.min(xMax, Number(newX)));
+        slider.value = currentX.toFixed(2);
+        const pMarked = computeTailP(q, currentX);
+
+        let pPaths = "";
+        if (q.h1 === "lt") {
+          pPaths = `<path d="${buildAreaPath(xMin, currentX)}" fill="url(#pat-pval)" />`;
+        } else if (q.h1 === "gt") {
+          pPaths = `<path d="${buildAreaPath(currentX, xMax)}" fill="url(#pat-pval)" />`;
+        } else {
+          const ax = Math.abs(currentX);
+          pPaths = `<path d="${buildAreaPath(xMin, -ax)}" fill="url(#pat-pval)" />
+                    <path d="${buildAreaPath(ax, xMax)}" fill="url(#pat-pval)" />`;
+        }
+        pvalLayer.innerHTML = pPaths;
+
+        const mx = toX(currentX);
+        let markersHtml = `
+          <line x1="${mx}" y1="${padT}" x2="${mx}" y2="${padT + plotH}" stroke="#fbbf24" stroke-width="2.5" />
+          <circle cx="${mx}" cy="${padT + plotH}" r="8" fill="#fbbf24" stroke="#0b1220" stroke-width="2" />
+          <text x="${mx}" y="${padT + 14}" fill="#fbbf24" font-size="11" font-weight="bold" text-anchor="middle">${currentX.toFixed(2)}</text>
+        `;
+        if (q.h1 === "ne" && Math.abs(currentX) > 0.02) {
+          const mxMirror = toX(-currentX);
+          markersHtml += `
+            <line x1="${mxMirror}" y1="${padT}" x2="${mxMirror}" y2="${padT + plotH}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4,3" />
+            <text x="${mxMirror}" y="${padT + 14}" fill="#38bdf8" font-size="11" text-anchor="middle">${(-currentX).toFixed(2)}</text>
+          `;
+        }
+        markerLayer.innerHTML = markersHtml;
+
+        document.getElementById("court-x").textContent = currentX.toFixed(2);
+        document.getElementById("court-p").textContent = pMarked.toFixed(4);
+      };
+
+      updateMarker(0);
+
+      let dragging = false;
+      const pointerToX = (evt) => {
+        const rect = svg.getBoundingClientRect();
+        const svgX = ((evt.clientX - rect.left) / rect.width) * W;
+        return fromSvgX(svgX);
+      };
+
+      svg.addEventListener("pointerdown", evt => {
+        dragging = true;
+        svg.setPointerCapture(evt.pointerId);
+        updateMarker(pointerToX(evt));
+      });
+      svg.addEventListener("pointermove", evt => {
+        if (!dragging) return;
+        updateMarker(pointerToX(evt));
+      });
+      svg.addEventListener("pointerup", () => { dragging = false; });
+      svg.addEventListener("pointercancel", () => { dragging = false; });
+      slider.addEventListener("input", () => updateMarker(Number(slider.value)));
+
+      const submitVerdict = (verdict) => {
+        const pMarked = computeTailP(q, currentX);
+        const dirOk =
+          (q.h1 === "lt" && currentX <= 0) ||
+          (q.h1 === "gt" && currentX >= 0) ||
+          (q.h1 === "ne");
+
+        const xDist = q.h1 === "ne"
+          ? Math.min(Math.abs(currentX - q.stat), Math.abs(Math.abs(currentX) - Math.abs(q.stat)))
+          : Math.abs(currentX - q.stat);
+        const tolOk = Math.abs(pMarked - q.p) <= 0.01 || xDist <= 0.15;
+
+        if (!dirOk || !tolOk) {
+          const died = applyDamage(20, "第 5 站統計量標記位置或方向偏差過大");
+          showFeedback(
+            "error",
+            `✗ 統計量標記尚未到位（HP -20）！請將標記拖曳至 <strong>${q.stat.toFixed(2)}</strong>（誤差需在 ±0.15 或 p 值 ±0.01 內，且方向符合 ${h1Label(q.h1)}）。`
+          );
+          if (died) {
+            closeModal();
+            openGameOverModal();
+          }
+          return;
+        }
+
+        if (verdict !== q.decision) {
+          const died = applyDamage(20, "第 5 站最終裁決（拒絕/不拒絕 H0）錯誤");
+          showFeedback(
+            "error",
+            `✗ 裁決錯誤（HP -20）！請比較 p 值（${q.p.toFixed(4)}）與顯著水準 α（${q.alpha}）：若 p ≤ α 則「拒絕 H0」，若 p > α 則「不拒絕 H0」。`
+          );
+          if (died) {
+            closeModal();
+            openGameOverModal();
+          }
+          return;
+        }
+
+        // Victory!
+        state.clues.markedX = currentX;
+        state.clues.markedP = pMarked;
+        state.clues.decisionChosen = verdict;
+        state.currentStep = 6;
+        state.gameStatus = "victory";
+        addLog(`第 5 站裁決成功！${q.conclusion}`, "good");
+        renderAll();
+        openVictoryModal();
+      };
+
+      document.getElementById("btn-verdict-reject").onclick = () => submitVerdict("reject");
+      document.getElementById("btn-verdict-keep").onclick = () => submitVerdict("keep");
+    }
+
+    /* ================= Victory & Game Over ================= */
+    function buildSummaryHtml() {
+      const q = state.question;
+      const sdText = q.test === "z" ? `σ = ${q.sigma}` : `s = ${q.s}`;
+      const ghostCorrect = state.ghostHistory.filter(g => g.correct).length;
+      return `
+        <div class="summary-box">
+          <ul class="summary-list">
+            <li><strong>情境題目：</strong>${escapeHtml(q.id)} — ${escapeHtml(q.who)}（${escapeHtml(q.measure)}）</li>
+            <li><strong>假設對：</strong>H₀: μ ${formatH0Symbol(q.h1)} ${q.mu0} vs H₁: μ ${formatH1Symbol(q.h1)} ${q.mu0}（${h1Label(q.h1)}）</li>
+            <li><strong>抽樣資料：</strong>n = ${q.n}, x̄ = ${q.xbar} ${escapeHtml(q.unit)}, ${sdText}, α = ${q.alpha}</li>
+            <li><strong>檢定統計量：</strong>${q.test} = ${q.stat.toFixed(4)}（SE = ${q.se.toFixed(4)}${q.test === "t" ? `, df = ${q.df}` : ""}，臨界值 = ${q.crit.toFixed(4)}）</li>
+            <li><strong>P 值與結論：</strong>p = ${q.p.toFixed(6)} → <strong>${escapeHtml(q.conclusion)}</strong></li>
+            <li><strong>迷宮統計：</strong>種子 ${state.mazeSeed}｜移動 ${state.turns} 步｜剩餘 HP ${state.hp}/${state.maxHp}｜幽魂交手 ${state.ghostHistory.length} 次（答對 ${ghostCorrect} 次）</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    function openVictoryModal() {
+      const bodyHtml = `
+        <div class="feedback-box is-visible fb-ok" style="margin-top:0;">
+          🎉 恭喜通關！你成功完成五站假設檢定流程並做出正確裁決！
+        </div>
+        ${buildSummaryHtml()}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+          <button type="button" class="btn btn-primary" id="btn-play-again">🎮 再玩一局</button>
+          <button type="button" class="btn" id="btn-victory-retry">🔄 重試本題</button>
+        </div>
+      `;
+      openModal("🏆 審判完成：勝利結算", state.question.conclusion, bodyHtml, { hideClose: true });
+      document.getElementById("btn-play-again").onclick = () => startRound();
+      document.getElementById("btn-victory-retry").onclick = () => startRound({ sameQuestion: true, sameSeed: true });
+    }
+
+    function openGameOverModal() {
+      const bodyHtml = `
+        <div class="feedback-box is-visible fb-error" style="margin-top:0;">
+          💀 HP 歸零！你在第 ${Math.min(state.currentStep, 5)} 階段倒下了，請檢視本次紀錄後再次挑戰。
+        </div>
+        ${buildSummaryHtml()}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+          <button type="button" class="btn btn-gold" id="btn-go-retry">🔄 重試本題</button>
+          <button type="button" class="btn btn-primary" id="btn-go-new">🎲 開新局</button>
+        </div>
+      `;
+      openModal("💀 遊戲結束（Game Over）", "HP 已耗盡", bodyHtml, { hideClose: true });
+      document.getElementById("btn-go-retry").onclick = () => startRound({ sameQuestion: true, sameSeed: true });
+      document.getElementById("btn-go-new").onclick = () => startRound();
+    }
+
+    /* ================= Rendering ================= */
+    function populateQuestionSelect() {
+      const sel = document.getElementById("question-select");
+      if (!sel) return;
+      sel.innerHTML = QUESTIONS_DATA.map((item, idx) =>
+        `<option value="${idx}" ${idx === state.questionIdx ? "selected" : ""}>${escapeHtml(item.id)} (${item.test.toUpperCase()}/${item.h1})</option>`
+      ).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderHud() {
+      const pct = Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100));
+      const fill = document.getElementById("hp-fill");
+      fill.style.width = `${pct}%`;
+      fill.classList.remove("hp-warn", "hp-low");
+      if (state.hp <= 30) fill.classList.add("hp-low");
+      else if (state.hp <= 60) fill.classList.add("hp-warn");
+
+      document.getElementById("hp-num").textContent = `${state.hp} / ${state.maxHp}`;
+      document.getElementById("turn-badge").textContent = `步數：${state.turns}`;
+      document.getElementById("question-badge").textContent = state.question ? state.question.id : "—";
+      document.getElementById("ghosts-badge").textContent = `幽魂剩餘：${state.ghosts.filter(g => g.alive).length}`;
+      document.getElementById("step-badge").textContent = state.currentStep <= 5
+        ? `目標：第 ${state.currentStep} 站`
+        : "全部通關 ✓";
+    }
+
+    function renderScenarioBanner() {
+      const q = state.question;
+      if (!q) return;
+      const claim = q.claim || `檢驗 ${q.who} 的「${q.measure}」基準 ${q.mu0} ${q.unit}`;
+      document.getElementById("scenario-banner").innerHTML =
+        `<strong>傳聞案件 [${escapeHtml(q.id)}]：</strong>${escapeHtml(q.who)} — ${escapeHtml(claim)} ` +
+        `（μ₀ = ${q.mu0} ${escapeHtml(q.unit)}，α = ${q.alpha}，${q.test === "z" ? "已知 σ" : "未知 σ 用 s"}）`;
+    }
+
+    function renderMaze() {
+      const gridEl = document.getElementById("maze-grid");
+      gridEl.innerHTML = "";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isOpen = state.grid[r][c] === 1;
+          const isPlayer = state.player.r === r && state.player.c === c;
+          const station = state.stations.find(s => s.r === r && s.c === c);
+          const ghost = state.ghosts.find(g => g.alive && g.r === r && g.c === c);
+          const adj = isOpen && isAdjacent(state.player.r, state.player.c, r, c);
+
+          const tile = document.createElement(adj ? "button" : "div");
+          if (adj) tile.type = "button";
+          tile.className = "tile";
+          tile.dataset.r = String(r);
+          tile.dataset.c = String(c);
+
+          if (!isOpen) {
+            tile.classList.add("tile-wall");
+            tile.setAttribute("aria-label", `牆壁 (${r},${c})`);
+            tile.textContent = "▦";
+          } else {
+            tile.classList.add("tile-open");
+            if (adj) {
+              tile.classList.add("tile-adjacent");
+              tile.onclick = () => movePlayer(r - state.player.r, c - state.player.c);
+            }
+
+            if (isPlayer) {
+              tile.classList.add("tile-player");
+              tile.innerHTML = `<span>🧭</span><span class="tile-sub">你</span>`;
+              tile.setAttribute("aria-label", `玩家目前位置 (${r},${c})`);
+            } else if (ghost) {
+              tile.classList.add("tile-ghost");
+              tile.innerHTML = `<span>👻</span><span class="tile-sub">G${ghost.id}</span>`;
+              tile.setAttribute("aria-label", `統計幽魂 ${ghost.id} (${r},${c})`);
+            } else if (station) {
+              tile.classList.add("tile-station");
+              if (station.id < state.currentStep) {
+                tile.classList.add("tile-station-done");
+                tile.innerHTML = `<span>✓${station.id}</span><span class="tile-sub">${station.short}</span>`;
+              } else if (station.id === state.currentStep) {
+                tile.classList.add("tile-station-next");
+                tile.innerHTML = `<span>▶${station.id}</span><span class="tile-sub">${station.short}</span>`;
+              } else {
+                tile.classList.add("tile-station-locked");
+                tile.innerHTML = `<span>🔒${station.id}</span><span class="tile-sub">${station.short}</span>`;
+              }
+              tile.setAttribute("aria-label", `第${station.id}站 ${station.name} (${r},${c})`);
+            } else {
+              tile.setAttribute("aria-label", `通道 (${r},${c})`);
+            }
+          }
+          gridEl.appendChild(tile);
+        }
+      }
+    }
+
+    function renderStationList() {
+      const listEl = document.getElementById("station-list");
+      listEl.innerHTML = STATION_META.map(meta => {
+        const done = meta.id < state.currentStep;
+        const curr = meta.id === state.currentStep;
+        const cls = done ? "is-done" : curr ? "is-current" : "";
+        const statusBadge = done
+          ? `<span class="badge badge-teal">✓ 已完成</span>`
+          : curr
+            ? `<span class="badge badge-gold">▶ 下一站</span>`
+            : `<span class="badge">🔒 待解鎖</span>`;
+        return `
+          <div class="station-row ${cls}">
+            <span>${meta.icon} <strong>${meta.id}. ${meta.name}</strong></span>
+            ${statusBadge}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderClues() {
+      const q = state.question;
+      if (!q) return;
+      const c = state.clues;
+      const sdKey = q.test === "z" ? "σ" : "s";
+      const sdVal = q.test === "z" ? q.sigma : q.s;
+
+      const items = [
+        { k: "對象與指標", v: `${q.who}｜${q.measure}`, wide: true },
+        { k: "基準值 μ₀ / α", v: `μ₀=${q.mu0} ${q.unit}｜α=${q.alpha}` },
+        { k: "標準差類型", v: q.test === "z" ? "已知 σ (用 Z)" : "未知 σ 用 s (用 t)" },
+        { k: "第1站：假設方向", v: c.h1Chosen ? `H₁: μ ${formatH1Symbol(q.h1)} ${q.mu0}` : "🔒 待第1站解鎖" },
+        { k: "第2站：抽樣數據", v: c.sampleCollected ? `n=${q.n}, x̄=${q.xbar}, ${sdKey}=${sdVal}` : "🔒 待第2站解鎖" },
+        { k: "第3站：檢定統計量", v: c.statRevealed ? `${q.test} = ${q.stat.toFixed(4)}${q.test === "t" ? ` (df=${q.df})` : ""}` : "🔒 待第3站解鎖" },
+        { k: "第4站：P 值", v: c.pRevealed ? `p = ${q.p.toFixed(4)}` : "🔒 待第4站解鎖" }
+      ];
+
+      document.getElementById("clues-grid").innerHTML = items.map(it => `
+        <div class="clue-item ${it.wide ? "clue-item-wide" : ""}">
+          <span class="clue-k">${escapeHtml(it.k)}</span>
+          <span class="clue-v">${escapeHtml(it.v)}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderLogs() {
+      const el = document.getElementById("log-box");
+      el.innerHTML = state.logs.map(l => {
+        const cls = l.tone === "bad" ? "log-bad" : l.tone === "warn" ? "log-warn" : l.tone === "good" ? "log-good" : "";
+        return `<div class="log-entry ${cls}">• ${escapeHtml(l.msg)}</div>`;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderHud();
+      renderScenarioBanner();
+      renderMaze();
+      renderStationList();
+      renderClues();
+      renderLogs();
+    }
+
+    /* ================= Event Listeners ================= */
+    document.addEventListener("keydown", e => {
+      if (state.modalOpen || state.gameStatus !== "playing") return;
+      if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        return;
+      }
+      const map = {
+        ArrowUp: [-1, 0], w: [-1, 0], W: [-1, 0],
+        ArrowDown: [1, 0], s: [1, 0], S: [1, 0],
+        ArrowLeft: [0, -1], a: [0, -1], A: [0, -1],
+        ArrowRight: [0, 1], d: [0, 1], D: [0, 1]
+      };
+      if (map[e.key]) {
+        e.preventDefault();
+        movePlayer(map[e.key][0], map[e.key][1]);
+      }
+    });
+
+    document.querySelectorAll(".dpad-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [dr, dc] = btn.dataset.dir.split(",").map(Number);
+        movePlayer(dr, dc);
+      });
+    });
+
+    document.getElementById("question-select").addEventListener("change", e => {
+      const idx = Number(e.target.value);
+      if (!Number.isNaN(idx)) {
+        startRound({ questionIdx: idx });
+      }
+    });
+
+    document.getElementById("modal-close-btn").addEventListener("click", closeModal);
+    document.getElementById("btn-retry-question").addEventListener("click", () => {
+      startRound({ sameQuestion: true, sameSeed: true });
+    });
+    document.getElementById("btn-new-round").addEventListener("click", () => {
+      startRound();
+    });
+    document.getElementById("btn-apply-seed").addEventListener("click", () => {
+      const seedVal = Number(document.getElementById("seed-input").value);
+      startRound({ sameQuestion: true, seed: seedVal || 20261209 });
+    });
+    document.getElementById("btn-random-seed").addEventListener("click", () => {
+      startRound({ sameQuestion: true });
+    });
+
+    // Boot with a random question and initial seed
+    startRound({ seed: 20261209 });
+  </script>
+</body>
+</html>

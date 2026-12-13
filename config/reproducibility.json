@@ -1,6 +1,6 @@
 {
   "project": "StatSoftware-Finalproject-115-Adjudicator",
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-13",
   "path_convention": {
     "rule": "relative_from_repo_root",
     "working_directory": ".",
@@ -19,20 +19,30 @@
       "method": "set.seed(seed, kind = \"Mersenne-Twister\", normal.kind = \"Inversion\", sample.kind = \"Rejection\")",
       "records": [
         {
+          "task": "hypothesis_test_pipeline",
+          "source_file": "Compute.R",
+          "input_file": "data/questions.json",
+          "output_file": "data/computed_questions.json",
+          "seed": null,
+          "iterations_or_n": 6,
+          "draws": 0,
+          "method": "Deterministic statistical calculation via pnorm/qnorm/dnorm and pt/qt/dt (jsonlite::toJSON with auto_unbox = TRUE, pretty = TRUE, digits = 6); outputs answers, z/t lookup_table, and 161-point pdf_curve for Q01–Q06."
+        },
+        {
           "task": "test_scenario_baseline",
           "source_file": "test.json",
           "seed": 20261128,
           "iterations_or_n": 49,
           "draws": 1,
-          "method": "Fixed scenario summary statistics; R Compute.R performs deterministic hypothesis test calculation (no RNG draws)."
+          "method": "Fixed scenario summary statistics; Compute.R performs deterministic hypothesis test calculation (no RNG draws)."
         },
         {
           "task": "reproducibility_check_demo",
-          "source_file": "scripts/check_reproducibility.R",
+          "source_file": "scripts/record_r_env.R",
           "seed": 20261128,
           "iterations_or_n": 5,
           "draws": 5,
-          "method": "set.seed(20261128); rnorm(5) with RNGkind() = Mersenne-Twister / Inversion / Rejection"
+          "method": "set.seed(20261128, kind = \"Mersenne-Twister\", normal.kind = \"Inversion\", sample.kind = \"Rejection\"); rnorm(5)"
         }
       ]
     },
@@ -42,12 +52,61 @@
       "stdlib_rng_method": "random.Random(seed) (MT19937)",
       "records": [
         {
+          "task": "offline_game_bundle",
+          "source_file": "scripts/build_game.py",
+          "input_files": [
+            "data/computed_questions.json",
+            "stats_concept_questions.json",
+            "src/game_template.html"
+          ],
+          "output_file": "index.html",
+          "seed": null,
+          "iterations_or_n": 1,
+          "draws": 0,
+          "method": "Deterministic validation (calls Validate.py, validates computed & concept JSON) and inline JSON embedding into index.html (supports optional --run-r)."
+        },
+        {
+          "task": "independent_cross_verification_and_tests",
+          "source_file": "scripts/test_pipeline.py",
+          "seed": null,
+          "iterations_or_n": 6,
+          "draws": 0,
+          "method": "Deterministic cross-check of Q01–Q06 (Normal CDF via math.erf, Student-t CDF via 2000-step composite Simpson's rule, bisection inverse_cdf within 1e-4), Validate.py temp-dir boundary/failure tests, and offline index.html check."
+        },
+        {
           "task": "reproducibility_check_demo",
           "source_file": "scripts/check_reproducibility.py",
           "seed": 20261128,
           "iterations_or_n": 5,
           "draws": 5,
           "method": "random.Random(20261128).gauss(0, 1) (MT19937)"
+        }
+      ]
+    },
+    "javascript": {
+      "runtime": "Browser ES6+ (embedded in src/game_template.html -> index.html)",
+      "default_maze_seed": 20261209,
+      "prng_algorithm": "mulberry32 (32-bit unsigned seeded PRNG)",
+      "records": [
+        {
+          "task": "seeded_8x8_maze_generation",
+          "source_file": "index.html",
+          "seed": 20261209,
+          "iterations_or_n": "up to 15 attempts per seed; 8x8 grid",
+          "method": "mulberry32(Number(seed) + attempt * 7919) drives Randomized DFS carving, up to 7 bridge walls + 5 edge walls for loops, and station/ghost placement, verified via BFS reachability from (0,0) to all 5 stations and 5 ghosts."
+        },
+        {
+          "task": "turn_based_ghost_movement",
+          "source_file": "index.html",
+          "seed": "mazeSeed + turns * 1013",
+          "iterations_or_n": "up to 5 active ghosts per turn",
+          "method": "mulberry32(state.mazeSeed + state.turns * 1013) selects orthogonal open tiles for each active ghost deterministically given mazeSeed and turn count."
+        },
+        {
+          "task": "interactive_random_question_or_seed",
+          "source_file": "index.html",
+          "seed": null,
+          "method": "Initial round boots deterministically with mazeSeed=20261209; clicking '隨機新種子' or switching rounds without specifying a seed uses Math.random()."
         }
       ]
     }

@@ -27,36 +27,42 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
 
 ## 執行步驟
 
-1. 每次產生一題，隨機選一個情境，合理設定 μ₀、n、x̄、s 或 μ₀、n、x̄、𝜎，讓數字像真實資料（例如餐點等待時間 10–15 分鐘）。
-2. 每次決定 x̄，讓題目有難易變化：有明顯拒絕的、明顯不拒絕的、接近臨界值的。**不要在輸出中寫統計量或結論。**
-3. 依下列格式寫入 `data/questions.json`。
-4. 執行驗證：`python skills/question-generator/Validate.py data/questions.json`。失敗就依錯誤訊息修正後重驗，不得略過。
+1. 每次產生一組 6 題的 JSON 陣列，挑選校園／日常生活合成情境（不得含真實人物或可識別個人資料），合理設定 `mu0`、`n`、`xbar`、`sigma` 或 `s`，讓數字貼近真實資料（例如餐點排隊時間 10–15 分鐘），並涵蓋 `z` 與 `t` 檢定及三種對立假設方向（`lt`、`gt`、`ne`）。
+2. 讓題目有難易變化：涵蓋明顯拒絕 $H_0$、明顯不拒絕 $H_0$、以及接近 $\alpha$ 邊界的三個難度層級；單尾檢定時 `xbar - mu0` 的方向須與 `h1` 一致，且 `|stat| <= 3.3`、`xbar != mu0`。**不要在輸出中寫統計量或結論。**
+3. 依下列 JSON 陣列格式寫入 `data/questions.json`（可加上清楚的 `claim` 中文敘述讓玩家判斷左尾／右尾／雙尾）。
+4. 執行驗證：`.venv/bin/python .claude/skills/question-generator/Validate.py`（相對路徑，從專案根目錄執行）。失敗就依錯誤訊息修正後重驗，不得略過。
 
 ## 輸出格式
 
+`data/questions.json` 為 JSON 陣列，每題需包含 `Validate.py` 規定的全部 14 個必填欄位（`id`, `who`, `measure`, `unit`, `dec`, `test`, `h1`, `alpha`, `mu0`, `n`, `xbar`, `sigma`, `s`, `rumor_type`），另建議附帶選填欄位 `claim`：
+
 ```json
-{
-  "seed": 20261128,
-  "where": "便當店",
-  "measure": "午間取餐排隊時間",
-  "unit": "分鐘",
-  "dec": 2,
-  "test": "t",
-  "h1": "lt",
-  "alpha": 0.05,
-  "mu0": 12.0,
-  "n": 49,
-  "xbar": 10.9,
-  "sigma": null,
-  "s": 3.5
-}
+[
+  {
+    "id": "Q01",
+    "who": "學餐便當店",
+    "measure": "午間取餐排隊時間",
+    "unit": "分鐘",
+    "dec": 2,
+    "test": "z",
+    "h1": "lt",
+    "alpha": 0.05,
+    "mu0": 12.0,
+    "n": 49,
+    "xbar": 10.94,
+    "sigma": 2.8,
+    "s": null,
+    "rumor_type": "campus_dining",
+    "claim": "學餐便當店宣稱重新規劃動線後，午間取餐平均排隊時間已縮短至少於過去的 12.0 分鐘。"
+  }
+]
 ```
 
-欄位限制：`test` ∈ {z, t}; `h1` ∈ {gt, lt, ne}；`alpha` ∈ {0.1, 0.05}；`n` 為 4–200 的整數。
+欄位限制：`test` ∈ `{z, t}`；`h1` ∈ `{gt, lt, ne}`；`alpha` ∈ `{0.1, 0.05, 0.01}`；`n` 為 4–200 的整數；`z` 檢定須提供正的 `sigma`（`s` 為 `null`），`t` 檢定須提供正的 `s`（`sigma` 為 `null`）；`xbar != mu0`。
 
 ## 禁止事項
 
-- 不得輸出 `stat`、`crit`、`p`、`decision` 等答案欄位（驗證會拒絕）。
+- 不得輸出 `stat`、`crit`、`p`、`decision`、`df` 等答案欄位（驗證會拒絕）。
 - 不得在對話中告訴使用者「這題會拒絕／不拒絕」。
 - 不得省略驗證步驟，也不得為通過驗證而改動驗證腳本。
 - 不得使用真實人物或可識別個人的資料。
@@ -65,7 +71,8 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
 
 | 編號 | 輸入 | 預期 | 實際 | 判定 |
 |---|---|---|---|---|
-| S01 正常 | `example_questions.json` | 驗證通過 | ＿＿ | ＿＿ |
+| S01 正常 | `data/questions.json`（6 題完整情境） | 驗證通過（exit 0，`errs == []`） | `.venv/bin/python .claude/skills/question-generator/Validate.py` exit 0，`errs = []` | 通過 |
+| S02 異常 | 暫存異常樣本（含答案欄位 `p`、`xbar == mu0`、缺必填欄位） | 偵測 3 項錯誤並拒絕 | `errs` 回報 `不能包含答案欄位 ['p']`、`xbar 不可等於 mu0`、`缺少欄位 [...]`（暫存檔已清除） | 通過 |
 
 ## 失敗處理
 
@@ -73,11 +80,13 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
 
 ## 放置與啟用
 
-- 本資料夾放在 `skills/htest-question-generator/`。
-- 啟用方式依工具而定（例如 Claude Code 放在專案的 `.claude/skills/`），並在 README 說明。
+- 本資料夾放在 `.claude/skills/question-generator/`（驗證腳本為 `.claude/skills/question-generator/Validate.py`）。
+- 啟用方式依工具而定（Claude Code / Antigravity 專案可自動讀取 `.claude/skills/`），並在 `README.md` 說明。
 - AI 輸出不保證可重現，產生後的 `data/questions.json` 必須提交到 GitHub 作為固定快照。
 
 ## 使用紀錄（至少兩次，含一個異常案例）
 
 | 日期 | 輸入 | 結果 | 人工判斷與後續 | 對應 commit |
 |---|---|---|---|---|
+| 2026-12-09 | `data/questions.json`（6 題校園合成題庫 `Q01`–`Q06`） | exit 0，`Validate.py` 的 `errs = []` | 檢查 6 題皆符合必填欄位、無答案外洩、涵蓋 z/t 與 lt/gt/ne 及三難度，交由 `Compute.R` 計算 | working tree（待提交） |
+| 2026-12-09 | 暫存異常樣本 `BAD-01`（含 `p` 與 `xbar == mu0`）與 `BAD-02`（缺 12 個必填欄位） | `Validate.py` 檢查出 3 筆錯誤訊息（`['p']`、`xbar 不可等於 mu0`、缺欄位）；另注意 `Validate.py` 本身僅收集 `errs` 未 `sys.exit(1)` | 確認錯誤分類準確；測試完畢已清理暫存檔，並於下游 `scripts/test_pipeline.py` 納入邊界與失敗測試 | working tree（待提交） |

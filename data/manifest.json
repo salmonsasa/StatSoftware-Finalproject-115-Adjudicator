@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-13",
   "restricted_data_policy": {
     "contains_restricted_data": false,
     "public_example_path": "data/example_questions.json",
@@ -11,7 +11,7 @@
       "path": "test.json",
       "version": "v1.0.0",
       "acquired_date": "2026-12-06",
-      "hash_verified_date": "2026-12-06",
+      "hash_verified_date": "2026-12-13",
       "access": "public",
       "source": "專案內建單題情境測試檔（合成範例，seed=20261128）",
       "bytes": 220,
@@ -22,7 +22,7 @@
       "path": "data/example_questions.json",
       "version": "v1.0.0",
       "acquired_date": "2026-12-06",
-      "hash_verified_date": "2026-12-06",
+      "hash_verified_date": "2026-12-13",
       "access": "public",
       "source": "公開合成示例題庫（符合 Validate.py 欄位規範，不含答案欄位與個人資料）",
       "bytes": 687,
@@ -31,14 +31,36 @@
     },
     {
       "path": "data/questions.json",
-      "version": "pending",
-      "acquired_date": "N/A",
-      "hash_verified_date": "N/A",
+      "version": "v1.0.0",
+      "acquired_date": "2026-12-13",
+      "hash_verified_date": "2026-12-13",
       "access": "public",
-      "source": "question-generator 產出之固定題庫快照（產出並通過 Validate.py 後執行 --update 填入雜湊）",
-      "bytes": 0,
-      "sha256": "",
-      "optional": true
+      "source": "question-generator 產出之固定合成題庫快照（Q01–Q06，涵蓋 z/t 與 lt/gt/ne，已通過 Validate.py 驗證）",
+      "bytes": 2670,
+      "sha256": "0e528bffe3935cd488e88f3b4c4fa0285af49509aad3c8a73eba7b41dcf48002",
+      "optional": false
+    },
+    {
+      "path": "data/computed_questions.json",
+      "version": "v1.0.0",
+      "acquired_date": "2026-12-13",
+      "hash_verified_date": "2026-12-13",
+      "access": "public",
+      "source": "Compute.R 依 data/questions.json 確定性計算產出（Q01–Q06 統計解答、lookup_table 與 161 點 pdf_curve）",
+      "bytes": 85429,
+      "sha256": "a9163a5970c2d7c6b92373060e09802eacd2cd4db45e3d07f324d2b9794d1093",
+      "optional": false
+    },
+    {
+      "path": "stats_concept_questions.json",
+      "version": "v1.0.0",
+      "acquired_date": "2026-12-13",
+      "hash_verified_date": "2026-12-13",
+      "access": "public",
+      "source": "團隊自編統計學觀念題 50 題（含 topic、options A–D、answer 與 explanation）",
+      "bytes": 30151,
+      "sha256": "912f6446b88e4db831b20af593ec5b5dc5e61140e8e3065c1c2d68c09b12c3c0",
+      "optional": false
     }
   ]
 }
