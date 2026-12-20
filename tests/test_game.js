@@ -19,7 +19,9 @@
         for (const {r,c} of path) {
           click('.tile[data-r="'+r+'"][data-c="'+c+'"]');
           if ($("#ghost-opts")) {
+            const health=state.hp;
             click(".ghost-opt-btn");
+            check(state.hp===health-(state.ghostHistory.at(-1).correct?0:10),"ghost hp");
             check($("#modal-feedback").textContent.includes("解析"),"ghost");
             click("#ghost-continue-btn");
           }
@@ -60,6 +62,11 @@
     check(state.hp===hp,"incomplete");
     for(const k of ["xbar","−","mu0","÷",q.test==="z"?"sigma":"s","÷","√","n"])click('[data-key="'+k+'"]');
     click("#clear");click("#undo");
+    click("#modal-close-btn");
+    const draft=JSON.stringify(state);
+    click("#help");click('[data-section="reference"]');click("#forward");click("#book-close");
+    check(draft===JSON.stringify(state),"guide preserves draft");
+    click(".tile-player");
     click("#modal-close-btn");click(".tile-player");
     click("#btn-calc-stat");
     click("#back");
@@ -85,6 +92,11 @@
     check(state.hp===start-10 && !state.court.phase,"boundary penalty");
     mark(q.crit);click("#mark");
     click("#modal-close-btn");click(".tile-player");
+    click("#modal-close-btn");
+    const savedCourt=JSON.stringify(state);
+    click("#help");click('[data-section="reference"]');click("#enlarge");click("#shrink");click("#book-close");
+    check(savedCourt===JSON.stringify(state),"guide preserves court");
+    click(".tile-player");
     mark(-q.stat);click("#mark");
     check(state.hp===start-20 && state.court.phase===1,"signed stat");
     mark(q.stat);click("#mark");
@@ -94,6 +106,9 @@
     click("#"+q.decision);
     check(state.gameStatus==="victory" && $(".summary-list"),"victory");
     results.push([q.id,state.turns,state.ghostHistory.length]);
+    click("#review-guide");
+    check($('[data-section="walkthrough"]'),"review available");
+    click("#book-close");
     click("#btn-victory-retry");
     check(!state.turns && !state.court.phase && !state.pick && state.hp===100 && !$("#clues-grid").textContent,"retry");
   });

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 COMPUTED_PATH = Path("data/computed_questions.json")
-CONCEPT_PATH = Path("stats_concept_questions.json")
+CONCEPT_PATH = Path("data/stats_concept_questions.json")
 TEMPLATE_PATH = Path("src/game_template.html")
 OUTPUT_PATH = Path("index.html")
 VALIDATE_SCRIPT = Path(".claude/skills/question-generator/Validate.py")
@@ -120,18 +120,18 @@ def validate_tables(tables):
 
 
 def validate_concept_questions(data: Any) -> dict[str, Any]:
-    """Validate structure and completeness of stats_concept_questions.json."""
+    """Validate structure and completeness of data/stats_concept_questions.json."""
     if not isinstance(data, dict):
-        raise ValueError("stats_concept_questions.json must be a JSON object.")
+        raise ValueError("data/stats_concept_questions.json must be a JSON object.")
     for key in ("title", "total", "questions"):
         if key not in data:
-            raise ValueError(f"stats_concept_questions.json missing top-level field {key!r}")
+            raise ValueError(f"data/stats_concept_questions.json missing top-level field {key!r}")
     questions = data["questions"]
     if not isinstance(questions, list) or not questions:
-        raise ValueError("stats_concept_questions.json 'questions' must be a non-empty list.")
+        raise ValueError("data/stats_concept_questions.json 'questions' must be a non-empty list.")
     if len(questions) != data["total"]:
         raise ValueError(
-            f"stats_concept_questions.json total={data['total']} does not match len(questions)={len(questions)}"
+            f"data/stats_concept_questions.json total={data['total']} does not match len(questions)={len(questions)}"
         )
 
     for idx, q in enumerate(questions, 1):
@@ -151,6 +151,28 @@ def safe_json_for_script(obj: Any) -> str:
     """Serialize JSON safely for inline <script> embedding by escaping '</'."""
     raw = json.dumps(obj, allow_nan=False, ensure_ascii=False, separators=(",", ":"))
     return raw.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+
+def load_guide():
+    guide = json.loads(Path("src/guide.json").read_text(encoding="utf-8"))
+    pages = guide["pages"]
+    used = set()
+    for section in ("quick", "reference", "walkthrough"):
+        if not guide[section] or not set(guide[section]) <= pages.keys():
+            raise ValueError(f"Invalid guide section: {section}")
+        used.update(guide[section])
+    if used != pages.keys():
+        raise ValueError("Unused guide page")
+    guide["images"] = {}
+    for key, lines in pages.items():
+        if not key.replace("-", "").isalpha() or len(lines) != 4 or not all(lines):
+            raise ValueError(f"Invalid guide page: {key}")
+        path = Path("src/assets/guide") / f"{key}.jpg"
+        raw = path.read_bytes()
+        if not raw.startswith(b"\xff\xd8") or not raw.endswith(b"\xff\xd9"):
+            raise ValueError(f"Invalid JPEG: {path}")
+        guide["images"][key] = "data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii")
+    return guide
 
 
 def build(run_r: bool = False) -> None:
@@ -180,9 +202,9 @@ def build(run_r: bool = False) -> None:
         concept_data = validate_concept_questions(json.loads(CONCEPT_PATH.read_text(encoding="utf-8")))
         html = TEMPLATE_PATH.read_text(encoding="utf-8")
         for name in ("gate", "tiles"):
-            encoded = base64.b64encode(Path(f"src/{name}.jpg").read_bytes()).decode("ascii")
+            encoded = base64.b64encode(Path(f"src/assets/images/{name}.jpg").read_bytes()).decode("ascii")
             html = html.replace(f"__{name.upper()}__", encoded)
-        for token, payload in [("/*__TABLES__*/{}", bundle["tables"]), (QUESTIONS_PLACEHOLDER, computed_data), (CONCEPT_PLACEHOLDER, concept_data)]:
+        for token, payload in [("/*__GUIDE__*/{}", load_guide()), ("/*__TABLES__*/{}", bundle["tables"]), (QUESTIONS_PLACEHOLDER, computed_data), (CONCEPT_PLACEHOLDER, concept_data)]:
             if html.count(token) != 1:
                 raise ValueError(f"Invalid placeholder: {token}")
             html = html.replace(token, safe_json_for_script(payload))

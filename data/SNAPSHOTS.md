@@ -7,10 +7,10 @@
 | 相對路徑 | 版本 | 下載／產生日 | 存取級別 | 位元組 | SHA-256 雜湊 | 說明 |
 |---|---|---|---|---:|---|---|
 | `test.json` | `v1.0.0` | `2026-12-06` | 公開（合成） | `220` | `40dcd7bb2630ff24de7e6b9de21555fbc6f4306218de9f5f326e2a2f59ad6403` | 專案內建單題情境測試檔（`seed=20261128`） |
-| `data/example_questions.json` | `v1.0.0` | `2026-12-06` | 公開（合成） | `687` | `b995c63be673f277bd0eb5e8a219fe041fad83bd321065ae521579f416ae08cd` | 公開示例題庫，通過 `Validate.py` 欄位規則且不含答案與個資 |
-| `data/questions.json` | `v1.0.0` | `2026-12-13` | 公開（合成） | `2670` | `0e528bffe3935cd488e88f3b4c4fa0285af49509aad3c8a73eba7b41dcf48002` | `question-generator` 產出之固定合成題庫快照（`Q01`–`Q06`，涵蓋 `z`/`t` 與 `lt`/`gt`/`ne`） |
-| `data/computed_questions.json` | `v2.0.0` | `2026-12-19` | 公開（衍生計算） | `112092` | `4ceca3a7d95f61b0ab72c433ba249a3abaa735a283ff82bc26e4e1b1e2be3ce7` | Compute.R 產出六題臨界值法解答、161 點密度曲線、共用 Z 左累積表與 t 單尾分位數表 |
-| `stats_concept_questions.json` | `v1.0.0` | `2026-12-13` | 公開（自編教學題） | `30151` | `912f6446b88e4db831b20af593ec5b5dc5e61140e8e3065c1c2d68c09b12c3c0` | 團隊自編統計學觀念題 50 題（含 `topic`、`options`、`answer`、`explanation`） |
+| `data/example_questions.json` | `v1.1.0` | `2026-12-20` | 公開（合成） | `809` | `77b39c0a4d982b273bf3ed5565e7666f5e1a3d24046c66013ceea7fe3bec89c5` | 公開示例題庫，通過 `Validate.py` 欄位規則且不含答案與個資 |
+| `data/questions.json` | `v1.1.0` | `2026-12-20` | 公開（合成） | `2459` | `b951e589af5fc5ba6c02df11b391ee21f8d2d91394e3ef1b215798ead735994a` | `question-generator` 產出之固定合成題庫快照（`Q01`–`Q06`，涵蓋 `z`/`t` 與 `lt`/`gt`/`ne`） |
+| `data/computed_questions.json` | `v2.1.0` | `2026-12-20` | 公開（衍生計算） | `111869` | `6eab00f5ded6cc524e18e61966d07d35f5615306157313dd12cf7c1947a352d3` | Compute.R 產出六題臨界值法解答、161 點密度曲線、共用 Z 左累積表與 t 單尾分位數表 |
+| `data/stats_concept_questions.json` | `v1.0.0` | `2026-12-13` | 公開（自編教學題） | `30151` | `912f6446b88e4db831b20af593ec5b5dc5e61140e8e3065c1c2d68c09b12c3c0` | 團隊自編統計學觀念題 50 題（含 `topic`、`options`、`answer`、`explanation`） |
 
 > 完整機器可讀中繼資料位於 [manifest.json](manifest.json)。
 
@@ -29,14 +29,6 @@
 
 ## 3. 後續改動更新流程
 
-每當新增、下載或重新產生任何資料快照時，請於專案根目錄執行：
+本版以 `python3 tests/test_pipeline.py` 核對 data/ 的四份快照。只更新確實變更的項目及本表，純搬移保留版本、日期、大小與雜湊。
 
-```bash
-# 1. 更新 SHA-256 雜湊與檔案大小
-.venv/bin/python scripts/snapshot_manifest.py --update
-
-# 2. 驗證所有必要資料快照是否與 manifest.json 一致
-.venv/bin/python scripts/snapshot_manifest.py --verify
-```
-
-並同步更新本文件表格中的「版本」、「下載／產生日」與「取得說明」。
+2026-12-20：公開示例補齊主張，與正式題庫統一為 14 欄（兩者 v1.1.0）。衍生檔隨來源重建為 v2.1.0；統計量、分位數表、密度曲線及裁決不變。觀念題庫僅搬移。

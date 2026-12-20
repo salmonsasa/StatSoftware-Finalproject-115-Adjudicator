@@ -13,7 +13,7 @@
     "xbar": 10.9,
     "sigma": null,
     "s": 3.5,
-    "rumor_type": "public_synthetic_example"
+    "claim": "學餐便當店表示，改善動線後午間取餐的平均排隊時間已短於 12 分鐘。"
   },
   {
     "id": "PUB-EX-02",
@@ -29,6 +29,6 @@
     "xbar": 5.1,
     "sigma": 1.2,
     "s": null,
-    "rumor_type": "public_synthetic_example"
+    "claim": "校園咖啡店的顧客認為，手沖咖啡平均出杯時間已超過 4.5 分鐘。"
   }
 ]

@@ -3,8 +3,8 @@ library(jsonlite)
 compute_question <- function(sc) {
   num <- function(x) is.numeric(x) && length(x) == 1 && is.finite(x)
   fields <- strsplit("id who measure unit claim dec test h1 alpha mu0 n xbar sigma s", " ")[[1]]
-  if (!setequal(setdiff(names(sc), "rumor_type"), fields)) stop("缺欄或夾帶答案")
-  for (k in intersect(names(sc), c("id","who","measure","unit","claim","rumor_type","test","h1")))
+  if (!setequal(names(sc), fields)) stop("缺欄或夾帶答案")
+  for (k in intersect(names(sc), c("id","who","measure","unit","claim","test","h1")))
     if (!is.character(sc[[k]]) || !nzchar(trimws(sc[[k]]))) stop(k, " 字串無效")
   if (!(sc$test %in% c("z","t")) || !(sc$h1 %in% c("lt","gt","ne")) ||
       !num(sc$alpha) || !(sc$alpha %in% c(.1,.05,.01))) stop("test/h1/alpha 無效")

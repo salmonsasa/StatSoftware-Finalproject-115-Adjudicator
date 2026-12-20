@@ -23,13 +23,13 @@ def validate(questions):
         if not isinstance(q, dict):
             error("必須為物件")
             continue
-        extra = q.keys() - REQUIRED - {"rumor_type"}
+        extra = q.keys() - REQUIRED
         if extra:
             error(f"不能包含答案欄位或未知欄位 {sorted(extra)}")
         if missing := REQUIRED - q.keys():
             error(f"缺少欄位 {sorted(missing)}")
             continue
-        for key in TEXT + (["rumor_type"] if "rumor_type" in q else []):
+        for key in TEXT:
             if not isinstance(q[key], str) or not q[key].strip():
                 error(f"{key} 須為非空字串")
         if isinstance(q["id"], str):

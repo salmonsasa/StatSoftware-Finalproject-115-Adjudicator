@@ -981,6 +981,22 @@
     .reward{width:70px;animation:treasure .45s}.hp-box{transition:color .2s}
     @keyframes treasure{from{transform:scale(.6) rotate(-10deg);filter:brightness(2)}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+    body:has(#book[open]){overflow:hidden}
+    #book{width:min(1110px,96vw);max-width:96vw;max-height:94dvh;padding:0 22px 18px;color:#faedd6;background:linear-gradient(125deg,#352d22,#181815);border:5px ridge #ae8653;border-radius:9px;overscroll-behavior:contain}
+    #book::backdrop{background:#060604d9}
+    #book header,#book footer{display:flex;align-items:center;justify-content:space-between;gap:5px;position:sticky;background:#29241c;padding:10px 0;z-index:1}
+    #book header{top:0;border-bottom:1px solid #977546}#book footer{bottom:0;border-top:1px solid #977546}
+    #book h2,#book h3{color:#ffd890;margin:.6em 0;font-family:"Songti TC",serif}
+    #book p{line-height:1.7;margin:0 0 1em}
+    #book button,#review-guide{font:inherit;color:#ffebc6;background:linear-gradient(#52432e,#30261c);border:1px solid #b49363;border-radius:5px;padding:10px 14px;cursor:pointer}
+    #book h3 button{color:#ffdb98;text-align:left}#book button:disabled{opacity:.4}
+    .topics{display:flex;gap:7px;flex-wrap:wrap}.spread{display:grid;grid-template-columns:1.7fr 1fr;align-items:center;gap:20px;padding:18px 0}
+    .spread figure{margin:0;text-align:center;color:#dac198;font-size:14px;min-width:0}
+    #book #enlarge{display:block;width:100%;padding:0;background:#100e0b;cursor:zoom-in;margin-bottom:8px}
+    #enlarge img{display:block;width:100%;max-height:58dvh;object-fit:contain}
+    #pan{overflow:auto;max-height:70dvh;cursor:grab;overscroll-behavior:contain}
+    #pan img{display:block;width:max(155%,1050px);max-width:none;user-select:none}
+    @media(max-width:740px){#book{padding:0 10px 10px;font-size:15px}#book h2{font-size:18px}#book button{padding:9px 7px}#book header button{white-space:nowrap}.spread{display:block;padding:12px 0}#enlarge img{max-height:38dvh}}
   </style>
 </head>
 <body>
@@ -1081,7 +1097,12 @@
     </div>
   </div>
 
+  <dialog id="book" aria-labelledby="book-title">
+    <div id="reading"><header><h2 id="book-title"></h2><button id="book-close">關閉指南</button></header><div id="book-content"></div></div>
+    <div id="magnifier" hidden><header>拖曳或滑動查看<button id="shrink">縮回</button></header><div id="pan" tabindex="0"></div></div>
+  </dialog>
   <script>
+    const GUIDE = /*__GUIDE__*/{};
     const TABLES = /*__TABLES__*/{};
     const QUESTIONS_DATA = /*__QUESTIONS_DATA__*/[];
     const CONCEPT_QUESTIONS_DATA = /*__CONCEPT_QUESTIONS_DATA__*/{};
@@ -1451,12 +1472,15 @@
     /* ================= Modal Helpers ================= */
     function openModal(title, subtitle, bodyHtml, options = {}) {
       state.modalOpen = true;
+      const ended=["gameover","victory"].includes(state.gameStatus);
+      if(ended)bodyHtml+='<button id="review-guide">遊戲說明</button>';
       el("home").inert=true;
       document.querySelector(".app-shell").inert = true;
       document.getElementById("modal-panel").scrollTop = 0;
       document.getElementById("modal-title").textContent = title;
       document.getElementById("modal-subtitle").textContent = subtitle || "";
       document.getElementById("modal-body").innerHTML = bodyHtml;
+      if(ended)el("review-guide").onclick=e=>openGuide(e.currentTarget);
       const fb = document.getElementById("modal-feedback");
       fb.className = "feedback-box";
       fb.textContent = "";
@@ -2065,6 +2089,7 @@
       submit.lastSubmission=e.timeStamp;
     }, true);
     document.addEventListener("keydown", e => {
+      if(book.open)return;
       if (e.repeat && ["Enter"," "].includes(e.key)) e.preventDefault();
       if (e.key === "Enter" && !e.repeat && e.target === document.body) reopenHere();
       if (state.modalOpen || state.gameStatus !== "playing") return;
@@ -2137,8 +2162,86 @@
     startRound({seed:20261209});
     state.gameStatus="home";
     el("start").onclick=()=>tutorial();
-    el("guide").onclick=()=>tutorial(0,true);
-    el("help").onclick=()=>tutorial(0,true);
+    const book=el("book");
+    let opener, section, pageNumber;
+    const sections={quick:"快速上手",reference:"各站操作",walkthrough:"完整流程示範 · 含完整闖關順序"};
+    function openGuide(button){
+      opener=button;
+      book.showModal();
+      guideIndex();
+    }
+    function guideIndex(){
+      section=null;
+      const playing=state.gameStatus==="playing";
+      el("book-title").textContent=playing?"操作參考":"遺跡指南";
+      el("book-content").innerHTML=Object.entries(sections)
+        .filter(([key])=>!playing||key==="reference")
+        .map(([key,title])=>`<h3><button data-section="${key}">${title} ›</button></h3>
+          ${key==="walkthrough"?"":`<div class="topics">${GUIDE[key].map((id,i)=>`<button data-section="${key}" data-index="${i}">${GUIDE.pages[id][0]}</button>`).join("")}</div>`}`).join("");
+      book.scrollTop=0;
+      el("book-close").focus({preventScroll:true});
+    }
+    function readGuide(key,i){
+      if(state.gameStatus==="playing" && key!=="reference")return;
+      const list=GUIDE[key];
+      if(!list[i])return;
+      section=key;
+      pageNumber=i;
+      const id=list[i], [title,...lines]=GUIDE.pages[id];
+      el("book-title").textContent=title;
+      el("book-content").innerHTML=`<div class="spread"><figure><button id="enlarge" aria-label="放大示範畫面">
+        <img src="${GUIDE.images[id]}" alt="${title}的遊戲介面"></button><figcaption>示範畫面 · 點圖放大</figcaption></figure>
+        <div>${lines.map((line,j)=>`<h3>${["這裡要做什麼","怎麼操作","完成後會發生什麼"][j]}</h3><p>${line}</p>`).join("")}</div></div>
+        <footer><button id="contents">返回目錄</button><button id="prev" ${i?"":"disabled"}>上頁</button>
+        <span>${i+1} / ${list.length}</span><button id="forward" ${i+1===list.length?"disabled":""}>下頁</button></footer>`;
+      book.scrollTop=0;
+      el("enlarge").focus({preventScroll:true});
+    }
+    function zoom(on){
+      el("magnifier").hidden=!on;
+      el("reading").hidden=on;
+      if(on){
+        const img=el("enlarge").querySelector("img").cloneNode();
+        el("pan").replaceChildren(img);
+        el("pan").scrollTo(0,0);
+        el("shrink").focus();
+      }else{
+        el("pan").replaceChildren();
+        el("enlarge").focus({preventScroll:true});
+      }
+    }
+    book.onclick=e=>{
+      const b=e.target.closest("button");
+      if(!b)return;
+      if(b.dataset.section)readGuide(b.dataset.section,Number(b.dataset.index||0));
+      else if(b.id==="contents")guideIndex();
+      else if(b.id==="book-close")book.close();
+      else if(b.id==="enlarge"||b.id==="shrink")zoom(b.id==="enlarge");
+      else if(b.id==="prev"||b.id==="forward")readGuide(section,pageNumber+(b.id==="prev"?-1:1));
+    };
+    book.oncancel=e=>{
+      if(!el("magnifier").hidden){e.preventDefault();zoom(false);}
+    };
+    book.onclose=()=>{if(book.open)return;el("book-content").replaceChildren();opener.focus({preventScroll:true});};
+    book.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.key==="Escape"){
+        e.preventDefault();
+        if(!el("magnifier").hidden)zoom(false);
+        else book.close();
+        return;
+      }
+      if(!el("magnifier").hidden || !section)return;
+      if(["ArrowLeft","ArrowRight"].includes(e.key)){
+        e.preventDefault();
+        readGuide(section,pageNumber+(e.key==="ArrowLeft"?-1:1));
+      }
+    };
+    const pan=el("pan");
+    pan.onpointerdown=e=>{if(e.pointerType==="mouse"){e.preventDefault();pan.setPointerCapture(e.pointerId);}};
+    pan.onpointermove=e=>{if(pan.hasPointerCapture(e.pointerId))pan.scrollBy(-e.movementX,-e.movementY);};
+    for(const button of [el("guide"),el("help")])button.onclick=()=>openGuide(button);
+
     el("advanced").onclick=settings;
     el("gear").onclick=settings;
     el("notes").open=innerWidth>800;

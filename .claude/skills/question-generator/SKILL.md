@@ -29,12 +29,12 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
 
 1. 每次產生一組 6 題的 JSON 陣列，挑選校園／日常生活合成情境（不得含真實人物或可識別個人資料），合理設定 `mu0`、`n`、`xbar`、`sigma` 或 `s`，讓數字貼近真實資料（例如餐點排隊時間 10–15 分鐘），並涵蓋 `z` 與 `t` 檢定及三種對立假設方向（`lt`、`gt`、`ne`）。
 2. 讓題目有難易變化：涵蓋明顯拒絕 $H_0$、明顯不拒絕 $H_0$、以及接近 $\alpha$ 邊界的三個難度層級；單尾檢定時 `xbar - mu0` 的方向須與 `h1` 一致，且 `|stat| <= 3.3`、`xbar != mu0`。**不要在輸出中寫統計量或結論。**
-3. 依下列 JSON 陣列格式寫入 `data/questions.json`（可加上清楚的 `claim` 中文敘述讓玩家判斷左尾／右尾／雙尾）。
+3. 依下列 JSON 陣列格式寫入 `data/questions.json`（必須加上非空且清楚的 `claim` 中文敘述讓玩家判斷左尾／右尾／雙尾）。
 4. 執行驗證：`.venv/bin/python .claude/skills/question-generator/Validate.py`（相對路徑，從專案根目錄執行）。失敗就依錯誤訊息修正後重驗，不得略過。
 
 ## 輸出格式
 
-`data/questions.json` 為 JSON 陣列，每題需包含 `Validate.py` 規定的全部 14 個必填欄位（`id`, `who`, `measure`, `unit`, `dec`, `test`, `h1`, `alpha`, `mu0`, `n`, `xbar`, `sigma`, `s`, `claim`）
+`data/questions.json` 為非空 JSON 陣列，每題僅可包含 `Validate.py` 規定的全部 14 個必填欄位（`id`, `who`, `measure`, `unit`, `dec`, `test`, `h1`, `alpha`, `mu0`, `n`, `xbar`, `sigma`, `s`, `claim`）
 
 ```json
 [
@@ -68,6 +68,8 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
 
 ## 驗證方式（測試案例）
 
+現行驗證由 `validate()` 回傳錯誤清單；命令列成功退出 0，有錯逐項輸出至 stderr 並退出 1。以下為歷史紀錄。
+
 | 編號 | 輸入 | 預期 | 實際 | 判定 |
 |---|---|---|---|---|
 | S01 正常 | `data/questions.json`（6 題完整情境） | 驗證通過（exit 0，`errs == []`） | `.venv/bin/python .claude/skills/question-generator/Validate.py` exit 0，`errs = []` | 通過 |
@@ -88,4 +90,4 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
 | 日期 | 輸入 | 結果 | 人工判斷與後續 | 對應 commit |
 |---|---|---|---|---|
 | 2026-12-09 | `data/questions.json`（6 題校園合成題庫 `Q01`–`Q06`） | exit 0，`Validate.py` 的 `errs = []` | 檢查 6 題皆符合必填欄位、無答案外洩、涵蓋 z/t 與 lt/gt/ne 及三難度，交由 `Compute.R` 計算 | working tree（待提交） |
-| 2026-12-09 | 暫存異常樣本 `BAD-01`（含 `p` 與 `xbar == mu0`）與 `BAD-02`（缺 12 個必填欄位） | `Validate.py` 檢查出 3 筆錯誤訊息（`['p']`、`xbar 不可等於 mu0`、缺欄位）；另注意 `Validate.py` 本身僅收集 `errs` 未 `sys.exit(1)` | 確認錯誤分類準確；測試完畢已清理暫存檔，並於下游 `scripts/test_pipeline.py` 納入邊界與失敗測試 | working tree（待提交） |
+| 2026-12-09 | 暫存異常樣本 `BAD-01`（含 `p` 與 `xbar == mu0`）與 `BAD-02`（缺 12 個必填欄位） | `Validate.py` 檢查出 3 筆錯誤訊息（`['p']`、`xbar 不可等於 mu0`、缺欄位）；另注意 `Validate.py` 本身僅收集 `errs` 未 `sys.exit(1)` | 確認錯誤分類準確；測試完畢已清理暫存檔，並於下游 `tests/test_pipeline.py` 納入邊界與失敗測試 | working tree（待提交） |

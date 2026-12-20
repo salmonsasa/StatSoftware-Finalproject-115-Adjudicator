@@ -1,13 +1,16 @@
 """Independent verification & boundary test suite for the Adjudicator pipeline.
 
 Run from the repository root:
-    .venv/bin/python scripts/test_pipeline.py
+    .venv/bin/python tests/test_pipeline.py
 """
 
 from __future__ import annotations
 
 import json
 import math
+import hashlib
+import base64
+import os
 import re
 import shutil
 from itertools import product
@@ -21,7 +24,7 @@ from typing import Any
 
 QUESTIONS_PATH = Path("data/questions.json")
 COMPUTED_PATH = Path("data/computed_questions.json")
-CONCEPT_PATH = Path("stats_concept_questions.json")
+CONCEPT_PATH = Path("data/stats_concept_questions.json")
 VALIDATE_PATH = Path(".claude/skills/question-generator/Validate.py")
 INDEX_HTML_PATH = Path("index.html")
 
@@ -92,9 +95,15 @@ def verify_computed_questions() -> int:
     for i, value in enumerate(sum(tables["z"], [])):
         assert value == round(norm_cdf(i/100), 4)
     assert tables["t"][9][5:7] == [1.812, 2.228]
-    for df in (3, 10, 199):
+    assert len(tables["t"]) == 199 and all(len(row) == 11 for row in tables["t"])
+    assert len(tables["z"]) == 35 and all(len(row) == 10 for row in tables["z"])
+    assert [q["id"] for q in computed] == [q["id"] for q in raw_questions]
+    for df in {1, 2, 3, 10, 198, 199, *(q["n"]-1 for q in raw_questions if q["test"] == "t")}:
         for c, value in zip(tables["columns"], tables["t"][df-1]):
-            assert student_t_cdf(value-.00051,df) <= c <= student_t_cdf(value+.00051,df)
+            # Large Cauchy quantiles need the exact CDF rather than a coarse quadrature.
+            def cumulative(x):
+                return .5 + math.atan(x)/math.pi if df == 1 else student_t_cdf(x, df, 10000)
+            assert cumulative(value-.00051) <= c <= cumulative(value+.00051), (df,c,value)
 
     assert isinstance(computed, list) and len(computed) == len(raw_questions), (
         f"Question count mismatch: raw={len(raw_questions)} vs computed={len(computed)}"
@@ -167,17 +176,25 @@ def verify_validate_py():
     from Validate import validate
     bank = json.loads(QUESTIONS_PATH.read_text())
     base = dict(bank[0], mu0=0, n=4, sigma=2, xbar=-3.3)
-    base.pop("rumor_type", None)
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         for path in [QUESTIONS_PATH, COMPUTED_PATH, CONCEPT_PATH, VALIDATE_PATH,
-                     Path("scripts/build_game.py"), Path("Compute.R"), Path("src/gate.jpg"), Path("src/tiles.jpg"), Path("src/game_template.html")]:
+                     Path("scripts/build_game.py"), Path("Compute.R"), Path("src/assets/images/gate.jpg"), Path("src/assets/images/tiles.jpg"), Path("src/game_template.html")]:
             (root/path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(path, root/path)
+        shutil.copytree("src/assets/guide", root/"src/assets/guide")
+        shutil.copy("src/guide.json", root/"src")
         source = root/QUESTIONS_PATH
 
+        env = os.environ.copy()
+        if shutil.which("Rscript"):
+            lib = subprocess.run(["Rscript", "-e", 'cat(dirname(find.package("jsonlite")))'],
+                                 capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1]
+            env["R_LIBS"] = lib
+            print("[R] jsonlite library:", lib)
+
         def run(*args):
-            return subprocess.run(args, cwd=root, capture_output=True, text=True)
+            return subprocess.run(args, cwd=root, env=env, capture_output=True, text=True)
 
         def check(payload, valid=False):
             source.write_text(json.dumps(payload))
@@ -187,6 +204,11 @@ def verify_validate_py():
             assert result.stderr.splitlines() == errors
 
         check(bank, True)
+        check(json.loads(Path("data/example_questions.json").read_text(encoding="utf-8")), True)
+        check([{k:v for k,v in base.items() if k != "claim"}])
+        check([dict(base, unexpected="extra")])
+        for answer in ("stat","crit","decision","df","p","crit_cutoffs","cumulative"):
+            check([dict(base, **{answer: 0})])
         check([base], True)
         check([dict(base, test="t", s=20, sigma=None, n=200, h1="gt", xbar=1)], True)
         check([dict(base, h1="ne")], True)
@@ -215,6 +237,12 @@ def verify_validate_py():
         assert output.read_text() == "old" and (root/COMPUTED_PATH).read_bytes() == old
         source.write_text(json.dumps(bank))
         assert not run(*build).returncode
+        saved = output.read_bytes()
+        image = root/"src/assets/guide/home.jpg"
+        image.rename(image.with_suffix(".bak"))
+        failure = run(*build)
+        assert failure.returncode and "home.jpg" in failure.stderr and output.read_bytes() == saved
+        image.with_suffix(".bak").rename(image)
         if shutil.which("Rscript"):
             result = run(*build, "--run-r")
             assert not result.returncode, result.stderr
@@ -326,13 +354,33 @@ def verify_index_html() -> tuple[int, int]:
     assert embedded_c["total"] == 50 and len(embedded_c["questions"]) == 50, (
         f"Expected 50 concept questions, got total={embedded_c.get('total')}, len={len(embedded_c.get('questions', []))}"
     )
-    assert len(embedded_c["questions"]) == len(expected_c["questions"])
+    assert embedded_c == expected_c
 
     return len(embedded_q), len(embedded_c["questions"])
 
 
+def verify_delivery():
+    """Only the four data/ snapshots used by the current release."""
+    snapshots = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))["snapshots"]
+    notes = Path("data/SNAPSHOTS.md").read_text(encoding="utf-8")
+    for path in [QUESTIONS_PATH, COMPUTED_PATH, CONCEPT_PATH, Path("data/example_questions.json")]:
+        entry, = [row for row in snapshots if row["path"] == path.as_posix()]
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert digest == entry["sha256"] and path.stat().st_size == entry["bytes"], path
+        assert any(path.as_posix() in line and digest in line and entry["version"] in line
+                   for line in notes.splitlines()), path
+    html = INDEX_HTML_PATH.read_text(encoding="utf-8")
+    guide = json.loads(Path("src/guide.json").read_text(encoding="utf-8"))
+    for key in guide["pages"]:
+        image = Path(f"src/assets/guide/{key}.jpg")
+        assert Path(f"docs/screenshots/{key}.jpg").is_file(), key
+        assert html.count(base64.b64encode(image.read_bytes()).decode("ascii")) == 1, key
+    print(f"[PASS] Four scoped snapshots; {len(guide['pages'])} guide images embedded once")
+
+
 def main() -> int:
     t0 = time.perf_counter()
+    verify_delivery()
     n_computed = verify_computed_questions()
     verify_validate_py()
     n_embedded_q, n_concept = verify_index_html()

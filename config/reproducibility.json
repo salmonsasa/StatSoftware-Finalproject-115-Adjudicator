@@ -56,10 +56,12 @@
           "source_file": "scripts/build_game.py",
           "input_files": [
             "data/computed_questions.json",
-            "stats_concept_questions.json",
+            "data/stats_concept_questions.json",
             "src/game_template.html",
-            "src/gate.jpg",
-            "src/tiles.jpg"
+            "src/assets/images/gate.jpg",
+            "src/assets/images/tiles.jpg",
+            "src/guide.json",
+            "src/assets/guide/"
           ],
           "output_file": "index.html",
           "seed": null,
@@ -69,7 +71,7 @@
         },
         {
           "task": "independent_cross_verification_and_tests",
-          "source_file": "scripts/test_pipeline.py",
+          "source_file": "tests/test_pipeline.py",
           "seed": null,
           "iterations_or_n": 6,
           "draws": 0,
