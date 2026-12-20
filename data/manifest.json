@@ -57,9 +57,20 @@
       "acquired_date": "2026-12-13",
       "hash_verified_date": "2026-12-13",
       "access": "public",
-      "source": "團隊自編統計學觀念題 50 題（含 topic、options A–D、answer 與 explanation）",
+      "source": "郭恩宇自編統計學觀念題 50 題（含 topic、options A–D、answer 與 explanation）",
       "bytes": 30151,
       "sha256": "912f6446b88e4db831b20af593ec5b5dc5e61140e8e3065c1c2d68c09b12c3c0",
+      "optional": false
+    },
+    {
+      "path": "data/maze.csv",
+      "version": "v1.0.0",
+      "acquired_date": "2026-12-20",
+      "hash_verified_date": "2026-12-20",
+      "access": "public",
+      "source": "G06 補充實驗：tests/maze_compare.cjs 比較種子 0–299 的逐站可達性",
+      "bytes": 2352,
+      "sha256": "d9f3ffdf8a14b578a4935d5f99ef99188e1f6b05c7f06d2075ae2e57b20c8369",
       "optional": false
     }
   ]

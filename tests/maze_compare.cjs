@@ -1,4 +1,4 @@
-// From the root of the trusted local project at 26a578b, run node path/to/maze_compare.cjs
+// 從可信任的專案根目錄執行 node tests/maze_compare.cjs；基準 26a578b，結果比對 data/maze.csv。
 const fs=require('node:fs'),vm=require('node:vm')
 const html=fs.readFileSync('src/game_template.html','utf8')
 const code=html.slice(html.indexOf('function mulberry32('),html.indexOf('/* ================= Game Lifecycle'))

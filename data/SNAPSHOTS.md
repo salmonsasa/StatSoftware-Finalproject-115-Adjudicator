@@ -10,7 +10,8 @@
 | `data/example_questions.json` | `v1.1.0` | `2026-12-20` | 公開（合成） | `809` | `77b39c0a4d982b273bf3ed5565e7666f5e1a3d24046c66013ceea7fe3bec89c5` | 公開示例題庫，通過 `Validate.py` 欄位規則且不含答案與個資 |
 | `data/questions.json` | `v1.1.0` | `2026-12-20` | 公開（合成） | `2459` | `b951e589af5fc5ba6c02df11b391ee21f8d2d91394e3ef1b215798ead735994a` | `question-generator` 產出之固定合成題庫快照（`Q01`–`Q06`，涵蓋 `z`/`t` 與 `lt`/`gt`/`ne`） |
 | `data/computed_questions.json` | `v2.1.0` | `2026-12-20` | 公開（衍生計算） | `111869` | `6eab00f5ded6cc524e18e61966d07d35f5615306157313dd12cf7c1947a352d3` | Compute.R 產出六題臨界值法解答、161 點密度曲線、共用 Z 左累積表與 t 單尾分位數表 |
-| `data/stats_concept_questions.json` | `v1.0.0` | `2026-12-13` | 公開（自編教學題） | `30151` | `912f6446b88e4db831b20af593ec5b5dc5e61140e8e3065c1c2d68c09b12c3c0` | 團隊自編統計學觀念題 50 題（含 `topic`、`options`、`answer`、`explanation`） |
+| [data/maze.csv](maze.csv) | v1.0.0 | 2026-12-20 | 公開（實驗） | 2352 | `d9f3ffdf8a14b578a4935d5f99ef99188e1f6b05c7f06d2075ae2e57b20c8369` | G06，種子 0–299，地形依序可達性 |
+| `data/stats_concept_questions.json` | `v1.0.0` | `2026-12-13` | 公開（自編教學題） | `30151` | `912f6446b88e4db831b20af593ec5b5dc5e61140e8e3065c1c2d68c09b12c3c0` | 郭恩宇自編統計學觀念題 50 題（含 `topic`、`options`、`answer`、`explanation`） |
 
 > 完整機器可讀中繼資料位於 [manifest.json](manifest.json)。
 
@@ -22,13 +23,13 @@
 2. **公開示例（Public Example）**
    - 所有受限或外部資料結構，皆須於倉庫中提供一份去識別化或合成的公開示例檔案。
    - 目前對應的公開示例為 [example_questions.json](example_questions.json)，包含 1 題 `t` 檢定與 1 題 `z` 檢定合成情境，欄位完全相容 `.claude/skills/question-generator/Validate.py`，可供開發與測試腳本直接執行。
-3. **受限資料取得說明（若後續新增時依此格式填寫）**
-   - **資料名稱與版本**：（例如：機構名稱 / 資料集名稱 / 版本號）
-   - **取得管道與申請條件**：（例如：向課程助教／資料提供方申請存取權限、或自指定官方 portal 登入下載）
-   - **下載後驗證方式**：取得檔案後放置於指定相對路徑，執行下述指令核對 [manifest.json](manifest.json) 內的 SHA-256 雜湊值確認檔案完整一致。
 
 ## 3. 後續改動更新流程
 
 本版以 `python3 tests/test_pipeline.py` 核對 data/ 的四份快照。只更新確實變更的項目及本表，純搬移保留版本、日期、大小與雜湊。
 
 2026-12-20：公開示例補齊主張，與正式題庫統一為 14 欄（兩者 v1.1.0）。衍生檔隨來源重建為 v2.1.0；統計量、分位數表、密度曲線及裁決不變。觀念題庫僅搬移。
+
+補充實驗於 2026-12-20 產生並驗證，獨立於四份 JSON。從根目錄執行 `node tests/maze_compare.cjs`，將標準輸出另存並與 [maze.csv](maze.csv) 逐位元組比對。每列依序為種子、基準法與現行法首次受阻站次，0 表示通行。此檔是重現實驗的必要資料，不是遊戲相依項目。
+
+重跑不需個別問卷。若需非公開資料，先向作者及提供者確認用途與授權，未獲准前僅使用公開彙總或合成示例。

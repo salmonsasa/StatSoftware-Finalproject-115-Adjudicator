@@ -1,6 +1,6 @@
 {
   "project": "StatSoftware-Finalproject-115-Adjudicator",
-  "updated_at": "2026-12-13",
+  "updated_at": "2026-12-20",
   "path_convention": {
     "rule": "relative_from_repo_root",
     "working_directory": ".",
@@ -97,7 +97,7 @@
           "source_file": "index.html",
           "seed": 20261209,
           "iterations_or_n": "up to 15 attempts per seed; 8x8 grid",
-          "method": "mulberry32(Number(seed) + attempt * 7919) drives Randomized DFS carving, up to 7 bridge walls + 5 edge walls for loops, and station/ghost placement, verified via BFS reachability from (0,0) to all 5 stations and 5 ghosts."
+          "method": "mulberry32(Number(seed) + attempt * 7919) drives Randomized DFS carving, up to 7 bridge walls + 5 edge walls for loops, and station/ghost placement, verified via BFS reachability from (0,0) to all 5 stations and 5 ghosts, then orderedReachable excludes premature visits; fallback after 15 failures."
         },
         {
           "task": "turn_based_ghost_movement",
@@ -107,10 +107,18 @@
           "method": "mulberry32(state.mazeSeed + state.turns * 1013) selects orthogonal open tiles for each active ghost deterministically given mazeSeed and turn count."
         },
         {
+          "task": "maze_comparison",
+          "source_file": "tests/maze_compare.cjs",
+          "output_file": "data/maze.csv",
+          "seed": "0..299",
+          "iterations_or_n": 300,
+          "method": "同種子比較兩種接受條件，獨立 DFS 記錄首個受阻站次。"
+        },
+        {
           "task": "interactive_random_question_or_seed",
           "source_file": "index.html",
           "seed": null,
-          "method": "Initial round boots deterministically with mazeSeed=20261209; clicking '隨機新種子' or switching rounds without specifying a seed uses Math.random()."
+          "method": "初始地圖 20261209；未指定且不沿用時隨機取種子。隨機選題和幽魂抽題另用 Math.random()。"
         }
       ]
     }
