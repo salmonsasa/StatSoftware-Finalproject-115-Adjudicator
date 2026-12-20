@@ -9,7 +9,7 @@
 | `test.json` | `v1.0.0` | `2026-12-06` | 公開（合成） | `220` | `40dcd7bb2630ff24de7e6b9de21555fbc6f4306218de9f5f326e2a2f59ad6403` | 專案內建單題情境測試檔（`seed=20261128`） |
 | `data/example_questions.json` | `v1.0.0` | `2026-12-06` | 公開（合成） | `687` | `b995c63be673f277bd0eb5e8a219fe041fad83bd321065ae521579f416ae08cd` | 公開示例題庫，通過 `Validate.py` 欄位規則且不含答案與個資 |
 | `data/questions.json` | `v1.0.0` | `2026-12-13` | 公開（合成） | `2670` | `0e528bffe3935cd488e88f3b4c4fa0285af49509aad3c8a73eba7b41dcf48002` | `question-generator` 產出之固定合成題庫快照（`Q01`–`Q06`，涵蓋 `z`/`t` 與 `lt`/`gt`/`ne`） |
-| `data/computed_questions.json` | `v1.0.0` | `2026-12-13` | 公開（衍生計算） | `85429` | `a9163a5970c2d7c6b92373060e09802eacd2cd4db45e3d07f324d2b9794d1093` | [Compute.R](../Compute.R) 依 `data/questions.json` 確定性計算產出之解答、查表矩陣與 161 點 PDF 曲線 |
+| `data/computed_questions.json` | `v2.0.0` | `2026-12-19` | 公開（衍生計算） | `112092` | `4ceca3a7d95f61b0ab72c433ba249a3abaa735a283ff82bc26e4e1b1e2be3ce7` | Compute.R 產出六題臨界值法解答、161 點密度曲線、共用 Z 左累積表與 t 單尾分位數表 |
 | `stats_concept_questions.json` | `v1.0.0` | `2026-12-13` | 公開（自編教學題） | `30151` | `912f6446b88e4db831b20af593ec5b5dc5e61140e8e3065c1c2d68c09b12c3c0` | 團隊自編統計學觀念題 50 題（含 `topic`、`options`、`answer`、`explanation`） |
 
 > 完整機器可讀中繼資料位於 [manifest.json](manifest.json)。

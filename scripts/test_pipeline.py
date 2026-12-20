@@ -9,7 +9,8 @@ from __future__ import annotations
 import json
 import math
 import re
-import runpy
+import shutil
+from itertools import product
 import subprocess
 import sys
 import tempfile
@@ -85,7 +86,15 @@ def verify_computed_questions() -> int:
     assert COMPUTED_PATH.exists(), f"Missing {COMPUTED_PATH}"
 
     raw_questions = json.loads(QUESTIONS_PATH.read_text(encoding="utf-8"))
-    computed = json.loads(COMPUTED_PATH.read_text(encoding="utf-8"))
+    bundle = json.loads(COMPUTED_PATH.read_text(encoding="utf-8"))
+    computed, tables = bundle["questions"], bundle["tables"]
+    assert tables["z"][16][4:6] == [.9495, .9505]
+    for i, value in enumerate(sum(tables["z"], [])):
+        assert value == round(norm_cdf(i/100), 4)
+    assert tables["t"][9][5:7] == [1.812, 2.228]
+    for df in (3, 10, 199):
+        for c, value in zip(tables["columns"], tables["t"][df-1]):
+            assert student_t_cdf(value-.00051,df) <= c <= student_t_cdf(value+.00051,df)
 
     assert isinstance(computed, list) and len(computed) == len(raw_questions), (
         f"Question count mismatch: raw={len(raw_questions)} vs computed={len(computed)}"
@@ -134,42 +143,13 @@ def verify_computed_questions() -> int:
         assert abs(q["p"] - p_val) <= TOLERANCE, f"{qid}: p diff {abs(q['p'] - p_val)}"
         assert q["decision"] == decision, f"{qid}: decision={q['decision']} != {decision}"
 
-        # Verify lookup_table
-        lt = q["lookup_table"]
-        assert lt["type"] == test_type, f"{qid}: lookup_table.type mismatch"
-        assert lt["two_tailed"] == (h1 == "ne"), f"{qid}: lookup_table.two_tailed mismatch"
-
-        if test_type == "z":
-            mat = lt["upper_tail_matrix"]
-            assert len(lt["row_labels"]) == 35 and len(lt["col_labels"]) == 10
-            assert len(mat) == 35 and all(len(row) == 10 for row in mat)
-            r_idx = lt["target_row_idx"]
-            c_idx = lt["target_col_idx"]
-            z_cell = round(r_idx * 0.1 + c_idx * 0.01, 2)
-            assert abs(z_cell - lt["z_abs_rounded"]) <= 1e-9
-            expected_cell = round(1.0 - norm_cdf(z_cell), 4)
-            assert abs(mat[r_idx][c_idx] - expected_cell) <= TOLERANCE
-            assert abs(lt["target_one_tail_p"] - mat[r_idx][c_idx]) <= 1e-9
-            expected_tp = round(2.0 * mat[r_idx][c_idx], 4) if lt["two_tailed"] else mat[r_idx][c_idx]
-            assert abs(lt["target_p"] - expected_tp) <= TOLERANCE
-        else:
-            assert lt["df"] == df
-            targets = [row for row in lt["rows"] if row.get("is_target")]
-            assert len(targets) == 1, f"{qid}: expected 1 target row, got {len(targets)}"
-            tgt = targets[0]
-            exp_one = round(1.0 - student_t_cdf(abs(stat), df), 4)
-            exp_two = round(2.0 * (1.0 - student_t_cdf(abs(stat), df)), 4)
-            assert abs(tgt["p_one_tail"] - exp_one) <= TOLERANCE
-            assert abs(tgt["p_two_tail"] - exp_two) <= TOLERANCE
-            expected_tp = exp_two if lt["two_tailed"] else exp_one
-            assert abs(lt["target_p"] - expected_tp) <= TOLERANCE
-
+        assert math.isclose(q["cumulative"], 1-alpha/(2 if h1=="ne" else 1))
         # Verify pdf_curve
         pc = q["pdf_curve"]
         pts = pc["points"]
         assert len(pts) == 161, f"{qid}: expected 161 pdf points, got {len(pts)}"
-        assert len(pc["crit_cutoffs"]) == len(expected_cutoffs)
-        for got_c, exp_c in zip(pc["crit_cutoffs"], expected_cutoffs):
+        assert len(q["crit_cutoffs"]) == len(expected_cutoffs)
+        for got_c, exp_c in zip(q["crit_cutoffs"], expected_cutoffs):
             assert abs(got_c - exp_c) <= TOLERANCE
         assert abs(pc["stat"] - stat) <= TOLERANCE
         for pt in (pts[0], pts[len(pts) // 2], pts[-1]):
@@ -182,84 +162,80 @@ def verify_computed_questions() -> int:
 # 2. Boundary & failure tests for Validate.py (non-destructive temp runs)
 # ---------------------------------------------------------------------------
 
-def run_validate_in_temp(payload: list[dict[str, Any]]) -> list[str]:
-    """Run Validate.py against a temporary data/questions.json and return its errs list."""
-    validate_abs = VALIDATE_PATH.resolve()
-    with tempfile.TemporaryDirectory() as tmpdir:
-        tmp_data = Path(tmpdir) / "data"
-        tmp_data.mkdir(parents=True, exist_ok=True)
-        (tmp_data / "questions.json").write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-        runner = (
-            "import json, runpy; "
-            f"ns = runpy.run_path({str(validate_abs)!r}); "
-            "print(json.dumps(ns.get('errs', []), ensure_ascii=False))"
-        )
-        proc = subprocess.run(
-            [sys.executable, "-c", runner],
-            cwd=tmpdir,
-            check=True,
-            text=True,
-            capture_output=True,
-        )
-        return json.loads(proc.stdout.strip())
+def verify_validate_py():
+    sys.path.insert(0, str(VALIDATE_PATH.resolve().parent))
+    from Validate import validate
+    bank = json.loads(QUESTIONS_PATH.read_text())
+    base = dict(bank[0], mu0=0, n=4, sigma=2, xbar=-3.3)
+    base.pop("rumor_type", None)
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        for path in [QUESTIONS_PATH, COMPUTED_PATH, CONCEPT_PATH, VALIDATE_PATH,
+                     Path("scripts/build_game.py"), Path("Compute.R"), Path("src/gate.jpg"), Path("src/tiles.jpg"), Path("src/game_template.html")]:
+            (root/path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(path, root/path)
+        source = root/QUESTIONS_PATH
 
+        def run(*args):
+            return subprocess.run(args, cwd=root, capture_output=True, text=True)
 
-def verify_validate_py() -> None:
-    """Test Validate.py on production questions plus normal, boundary, and failure cases."""
-    assert VALIDATE_PATH.exists(), f"Missing {VALIDATE_PATH}"
+        def check(payload, valid=False):
+            source.write_text(json.dumps(payload))
+            errors = validate(payload)
+            result = run(sys.executable, VALIDATE_PATH)
+            assert bool(errors) != valid and result.returncode == int(not valid), payload
+            assert result.stderr.splitlines() == errors
 
-    # Real workspace run
-    ns = runpy.run_path(str(VALIDATE_PATH))
-    assert ns.get("errs") == [], f"Workspace Validate.py reported errors: {ns.get('errs')}"
+        check(bank, True)
+        check([base], True)
+        check([dict(base, test="t", s=20, sigma=None, n=200, h1="gt", xbar=1)], True)
+        check([dict(base, h1="ne")], True)
+        for bad in [[], {}, [None], [base, base], [{}]]:
+            check(bad)
+        for changes in [dict(n=v) for v in (3, 201, 4.2, True)] + [
+            dict(xbar=v) for v in (0, 1, -3.30001, float("inf"), float("nan"))] + [
+            dict(s=1), dict(sigma=False), dict(p=0), dict(claim=" "), dict(alpha=.02),
+            dict(test="bad"), dict(h1="bad"), dict(test="t", sigma=None, s=1)]:
+            check([dict(base, **changes)])
+        source.write_text("{")
+        assert run(sys.executable, VALIDATE_PATH).returncode == 1
+        build = [sys.executable, "scripts/build_game.py"]
+        output = root/INDEX_HTML_PATH
+        output.write_text("old")
+        old = (root/COMPUTED_PATH).read_bytes()
+        for value in (3.495, 3.50):
+            source.write_text(json.dumps([dict(base, xbar=-value)]))
+            result = run(*build, "--run-r")
+            assert result.returncode == 1 and "3.3" in result.stderr and "Rscript" not in result.stdout
+            if shutil.which("Rscript"):
+                result = run("Rscript", "Compute.R")
+                assert result.returncode and base["id"] in result.stderr and "3.3" in result.stderr, result.stderr
+        source.write_text(json.dumps([dict(bank[0], claim="修改")] + bank[1:]))
+        assert "--run-r" in run(*build).stderr
+        assert output.read_text() == "old" and (root/COMPUTED_PATH).read_bytes() == old
+        source.write_text(json.dumps(bank))
+        assert not run(*build).returncode
+        if shutil.which("Rscript"):
+            result = run(*build, "--run-r")
+            assert not result.returncode, result.stderr
+            cases = [dict(base, id=str(i), n=df+1, alpha=a, h1=h, test=test,
+                          sigma=math.sqrt(df+1) if test=="z" else None,
+                          s=math.sqrt(df+1) if test=="t" else None,
+                          xbar=1.96 if h=="gt" else -1.96)
+                     for i,(df,a,h,test) in enumerate(product(
+                         (3,10,199),(.1,.05,.01),("lt","gt","ne"),("t","z")))]
+            for offset in (-1e-8, 1e-8):
+                cases.append(dict(base, id=str(offset), h1="ne", xbar=-1.959963984540054+offset))
+            source.write_text(json.dumps(cases))
+            result = run(*build, "--run-r")
+            assert not result.returncode, result.stderr
+            for q in json.loads((root/COMPUTED_PATH).read_text())["questions"]:
+                cdf = norm_cdf if q["test"]=="z" else lambda x: student_t_cdf(x,q["df"])
+                assert abs(cdf(abs(q["crit"]))-q["cumulative"]) < 1e-6
+                assert (q["decision"]=="reject") == (cdf(abs(q["stat"]))>q["cumulative"])
+        else:
+            print("[SKIP] Rscript")
 
-    base_valid = {
-        "id": "T-VALID",
-        "who": "測試咖啡店",
-        "measure": "製作時間",
-        "unit": "分鐘",
-        "dec": 2,
-        "test": "t",
-        "h1": "lt",
-        "alpha": 0.05,
-        "mu0": 5.0,
-        "n": 25,
-        "xbar": 4.4,
-        "sigma": None,
-        "s": 1.2,
-        "rumor_type": "unit_test",
-    }
-
-    # (a) Normal valid case
-    errs_normal = run_validate_in_temp([base_valid])
-    assert errs_normal == [], f"Expected normal case to pass, got {errs_normal}"
-
-    # (b) Boundary n = 4
-    boundary_n4 = {**base_valid, "id": "T-N4", "n": 4}
-    errs_n4 = run_validate_in_temp([boundary_n4])
-    assert errs_n4 == [], f"Expected boundary n=4 to pass, got {errs_n4}"
-
-    # (c1) Failure: xbar == mu0
-    bad_equal = {**base_valid, "id": "T-EQ", "xbar": 5.0}
-    errs_eq = run_validate_in_temp([bad_equal])
-    assert any("xbar 不可等於 mu0" in e for e in errs_eq), f"Missed xbar==mu0 error: {errs_eq}"
-
-    # (c2) Failure: forbidden answer field 'p' included
-    bad_ans = {**base_valid, "id": "T-ANS", "p": 0.012}
-    errs_ans = run_validate_in_temp([bad_ans])
-    assert any("不能包含答案欄位" in e and "'p'" in e for e in errs_ans), f"Missed answer-key error: {errs_ans}"
-
-    # (c3) Failure: missing required field ('alpha')
-    bad_missing = {k: v for k, v in base_valid.items() if k != "alpha"}
-    errs_missing = run_validate_in_temp([bad_missing])
-    assert any("缺少欄位" in e and "alpha" in e for e in errs_missing), f"Missed missing-field error: {errs_missing}"
-
-    # (c4) Failure: non-positive sd and invalid h1/alpha
-    bad_params = {**base_valid, "id": "T-PARAM", "test": "z", "sigma": 0, "h1": "bad", "alpha": 0.02}
-    errs_params = run_validate_in_temp([bad_params])
-    assert len(errs_params) == 3, f"Expected 3 param errors, got {errs_params}"
 
 
 # ---------------------------------------------------------------------------
@@ -341,6 +317,9 @@ def verify_index_html() -> tuple[int, int]:
     embedded_c = json.loads(m_c.group(1).replace("<\\/", "</"))
 
     expected_q = json.loads(COMPUTED_PATH.read_text(encoding="utf-8"))
+    assert json.loads(re.search(r"const TABLES = (.*);", combined_script)[1]) == expected_q["tables"]
+    assert embedded_q == expected_q["questions"]
+    expected_q = expected_q["questions"]
     expected_c = json.loads(CONCEPT_PATH.read_text(encoding="utf-8"))
 
     assert [q["id"] for q in embedded_q] == [q["id"] for q in expected_q], "Embedded QUESTIONS_DATA ID mismatch"

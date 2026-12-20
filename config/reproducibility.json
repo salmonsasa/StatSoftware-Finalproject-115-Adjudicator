@@ -26,7 +26,7 @@
           "seed": null,
           "iterations_or_n": 6,
           "draws": 0,
-          "method": "Deterministic statistical calculation via pnorm/qnorm/dnorm and pt/qt/dt (jsonlite::toJSON with auto_unbox = TRUE, pretty = TRUE, digits = 6); outputs answers, z/t lookup_table, and 161-point pdf_curve for Q01–Q06."
+          "method": "Deterministic statistical calculation via pnorm/qnorm/dnorm and pt/qt/dt (jsonlite::toJSON with auto_unbox = TRUE, pretty = TRUE, digits = 15); outputs answers, shared Z cumulative and t quantile tables, and 161-point pdf_curve for Q01–Q06."
         },
         {
           "task": "test_scenario_baseline",
@@ -57,7 +57,9 @@
           "input_files": [
             "data/computed_questions.json",
             "stats_concept_questions.json",
-            "src/game_template.html"
+            "src/game_template.html",
+            "src/gate.jpg",
+            "src/tiles.jpg"
           ],
           "output_file": "index.html",
           "seed": null,

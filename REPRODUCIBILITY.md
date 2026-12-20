@@ -14,7 +14,7 @@
   - 目前記錄版本：`R version 4.5.0 (2025-04-11)`（`aarch64-apple-darwin20`）。
   - 完整 `sessionInfo()`、attached 套件（`jsonlite 2.0.0`）與 RNG 設定已保存於 [docs/R_session_info.txt](docs/R_session_info.txt)。
 - **R 計算核心（[Compute.R](Compute.R)）**：
-  - 由 `data/questions.json` 讀入題目，以確定性計算（`pnorm`／`qnorm`／`dnorm` 與 `pt`／`qt`／`dt`，不含任何亂數抽樣）輸出每題之 `se`、`df`、`stat`、`crit`、`p`、`decision`、`conclusion`、`lookup_table` 與 161 點 `pdf_curve` 至 `data/computed_questions.json`（`jsonlite::toJSON(..., auto_unbox = TRUE, pretty = TRUE, digits = 6)`）。
+  - 由 `data/questions.json` 讀入題目，以確定性計算（`pnorm`／`qnorm`／`dnorm` 與 `pt`／`qt`／`dt`，不含任何亂數抽樣）輸出每題之 `se`、`df`、`stat`、`crit`、`p`、`decision`、`conclusion`、`cumulative`、`crit_cutoffs` 與 161 點 `pdf_curve` 至 `data/computed_questions.json`（`jsonlite::toJSON(..., auto_unbox = TRUE, pretty = TRUE, digits = 15)`）。
 - **還原與持續更新指令（`renv::restore()`）**：
 
 ```r
@@ -41,7 +41,7 @@ Rscript -e 'renv::status()'
   - 所有第三方套件皆須在 [requirements.txt](requirements.txt) 中以 `==` 明確釘選版本（目前專案腳本皆僅使用 Python 3.13.0 標準函式庫）。
 - **Python 管線與驗證腳本**：
   - [.claude/skills/question-generator/Validate.py](.claude/skills/question-generator/Validate.py)：驗證 `data/questions.json` 14 個必要欄位、型別、範圍與防答案外洩（禁止 `stat`、`crit`、`p`、`decision`、`df`）。
-  - [scripts/build_game.py](scripts/build_game.py)：驗證並讀取 `data/computed_questions.json` 與 [stats_concept_questions.json](stats_concept_questions.json)，安全轉義後注入 [src/game_template.html](src/game_template.html) 產出單檔離線網頁 [index.html](index.html)（支援 `--run-r` 先呼叫 `Rscript Compute.R`）。
+  - [scripts/build_game.py](scripts/build_game.py)：驗證並讀取 `data/computed_questions.json` 與 [stats_concept_questions.json](stats_concept_questions.json)，安全轉義後注入 [src/game_template.html](src/game_template.html) 產出單檔離線網頁 [index.html](index.html)（支援 `--run-r` 在原題驗證後才呼叫 `Rscript Compute.R`）。
   - [scripts/test_pipeline.py](scripts/test_pipeline.py)：以 Python 標準函式庫獨立重算（`math.erf` 常態 CDF、2000 步複合 Simpson 數值積分 Student-$t$ CDF、二分法反函數）驗證 `Q01`–`Q06` 容差 $\le 1\times 10^{-4}$；並於隔離暫存目錄執行 `Validate.py` 正常／邊界（`n=4`）／失敗案例測試，及驗證 [index.html](index.html) 零外部 URL。
 - **建立／還原與持續更新指令**：
 
@@ -88,7 +88,7 @@ Rscript -e 'renv::status()'
 
 ## 4. 資料快照（Data Snapshots）
 
-- 目前納入追蹤之 5 份資料快照為：`test.json`、`data/example_questions.json`、`data/questions.json`、`data/computed_questions.json` 與 `stats_concept_questions.json`。
+- 目前納入追蹤之 5 份資料快照為：`test.json`、`data/example_questions.json`、`data/questions.json`、`data/computed_questions.json` 與 `stats_concept_questions.json`。 工作樹缺少 test.json，因此 --verify 會失敗；未更新清單。
 - 完整版本、下載／產生日期、SHA-256 雜湊與受限資料說明請見 [data/SNAPSHOTS.md](data/SNAPSHOTS.md) 與 [data/manifest.json](data/manifest.json)。
 - 驗證與更新資料雜湊：
 
@@ -96,3 +96,6 @@ Rscript -e 'renv::status()'
 .venv/bin/python scripts/snapshot_manifest.py --verify
 .venv/bin/python scripts/snapshot_manifest.py --update
 ```
+
+## 古代遺跡版
+使用 `python3 scripts/build_game.py --run-r` 從原題重建。R 在 questions 外只生成一份 tables：z 為 pnorm(0:349 / 100) 四位小數；t 為自由度 1–199 的 qt(c,df) 三位小數。表格顯示精度不參與最終裁決。重跑時請保留 src 內兩張 JPEG，預設建置不重算。Python 管線測試另以暫存題庫核對三種 α 與三個 df；瀏覽器回歸見 [test_game.js](scripts/test_game.js)。舊版稽核不代表本版結果。

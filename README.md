@@ -1,6 +1,6 @@
 # StatSoftware-Finalproject-115-Adjudicator（假設檢定 8×8 迷宮闖關遊戲）
 
-本專案為國立政治大學統計學系「115 學年度第 1 學期 程式設計與統計軟體」期末專題作品（Adjudicator），將單母體平均數假設檢定（$z$ 檢定與 $t$ 檢定）的完整推理流程結合 8×8 迷宮闖關遊戲，讓使用者在離線網頁中實際完成「建立假設 → 收集樣本資訊 → 計算統計量 → 查表求 $p$ 值 → 觀察密度曲線與拒絕域並下裁決」五階段挑戰，同時透過「統計幽魂」觀念題檢核常見統計迷思。
+本專案為國立政治大學統計學系「115 學年度第 1 學期 程式設計與統計軟體」期末專題作品（Adjudicator），將單母體平均數假設檢定（$z$ 檢定與 $t$ 檢定）的完整推理流程結合 8×8 迷宮闖關遊戲，讓使用者在離線網頁中實際完成「建立假設 → 收集樣本資訊 → 計算統計量 → 查臨界值 → 觀察密度曲線與拒絕域並下裁決」五階段挑戰，同時透過「統計幽魂」觀念題檢核常見統計迷思。
 
 > **即時示範入口**：完成建置後，直接以瀏覽器開啟 [index.html](index.html) 即可完全離線遊玩（無需後端伺服器、無外部 CDN／API、無付費限制）。
 
@@ -14,15 +14,15 @@
 ### 功能範圍
 1. **R 與 Python 雙語言協作管線**：
    - **Python（`3.13.0`）**：題庫欄位與防答案洩漏驗證（[.claude/skills/question-generator/Validate.py](.claude/skills/question-generator/Validate.py)）、環境與雜湊快照檢核（[scripts/](scripts/)）、將 R 計算結果與觀念題嵌入靜態網頁（[scripts/build_game.py](scripts/build_game.py)）、獨立數理交叉驗證與端對端測試（[scripts/test_pipeline.py](scripts/test_pipeline.py)）。
-   - **R（`4.5.0`）**：讀取通過驗證的題庫，以 [Compute.R](Compute.R) 確定性計算標準誤 `se`、自由度 `df`、檢定統計量 `stat`、臨界值 `crit`、`p` 值、檢定決策 `decision`、中文結論 `conclusion`，並產出 $z$ 檢定 $0.0\text{–}3.4 \times .00\text{–}.09$ 上尾機率對照表、$t$ 檢定候選列對照表及 161 點 PDF 密度曲線資料（`data/computed_questions.json`）。
+   - **R（`4.5.0`）**：讀取通過驗證的題庫，以 [Compute.R](Compute.R) 確定性計算標準誤 `se`、自由度 `df`、檢定統計量 `stat`、臨界值 `crit`、`p` 值、檢定決策 `decision`、中文結論 `conclusion`，另產出兩張共用臨界值查詢表和 161 點密度曲線。
 2. **假設檢定 8×8 迷宮闖關遊戲（[src/game_template.html](src/game_template.html) → [index.html](index.html)）**：
-   - **種子迷宮產生器**：使用可重現的種子 PRNG（支援顯示、重玩同種子或切換新種子）以 Randomized DFS 搭配額外迴路生成 8×8 迷宮，並以 BFS 驗證起點至 5 個工作站與 5 隻「統計幽魂」皆可達。
+   - **種子迷宮產生器**：使用可重現的種子 PRNG（支援顯示、重玩同種子或切換新種子）以 Randomized DFS 搭配額外迴路生成 8×8 迷宮，並以 BFS 驗證起點至 5 個工作站與 5 隻「統計幽魂」皆可達；另分段封鎖未輪到的站點，確認不必被迫扣血。
    - **回合制移動與防跳關規則**：玩家初始 100 HP，透過方向鍵、WASD 或點擊相鄰通道移動；每走 1 步幽魂同步移動 1 步（開啟題目視窗時凍結地圖）。必須依序造訪 5 個工作站（跳關扣 20 HP）：
      1. **假設建立機**：判斷左尾（`<`）、右尾（`>`）或雙尾（`!=`）。
      2. **抽樣資訊包**：蒐集 $n$、$\bar{x}$ 與 $\sigma$ 或 $s$ 至線索面板。
-     3. **統計量計算器**：選擇 $z$ 或 $t$ 分布，並將線索填入公式 `([ ] - [ ]) / ([ ] / sqrt([ ]))`。
-     4. **P 值對照表**：$z$ 檢定需自 `0.0–3.4 × .00–.09` 表格選取儲存格並指定「單尾直讀 vs 雙尾 ×2」；$t$ 檢定則依自由度 `df` 在對照表中點選對應的單尾或雙尾 $p$ 值。
-     5. **裁決庭**：在互動式 PDF 密度曲線圖上拖曳統計量標記線（雙尾自動對稱鏡射並標示拒絕域面積），確認後作出「拒絕 H0」或「不拒絕 H0」裁決。
+     3. **統計量計算器**：選分布，依固定括號填入四個資料、三個運算符及一元運算。可拖放、點選、鍵盤操作、復原或清空。
+     4. **臨界值表**：單尾查 c = 1 − α，雙尾查 c = 1 − α/2。Z 表反查最接近的左累積機率（萬分位同距皆可），t 表按 df 和單尾累積機率欄取值。
+     5. **裁決庭**：先確認尾向與拒絕域，再定位帶符號統計量，最後裁決。每次有效答錯扣 10 HP，保留已確認階段。
    - **統計幽魂挑戰**：碰撞幽魂後抽出不重複之自編統計觀念題（共 50 題），答錯扣 10 HP 並顯示詳解，答對不扣血並顯示詳解後幽魂消失；HP 歸零進入 Game Over 畫面並可重試本題或開新局。
 
 ---
@@ -47,8 +47,8 @@
 |---|---|---|---|
 | `data/questions.json` | 專案合成校園與日常生活情境（透過 `question-generator` skill 生成並固定快照，不依賴外部網路 API） | 6 題假設檢定題庫（涵蓋 `z`／`t` 檢定、`lt`／`gt`／`ne` 與三種難度） | 原創合成資料，無真實個資（PII）；可依專案公開範圍重製與教學使用 |
 | [stats_concept_questions.json](stats_concept_questions.json) | 團隊自編統計學觀念題庫 | 50 題四選一單選題（含 `topic`、`options`、`answer`、`explanation`） | 原創教學題庫，無版權爭議或外部受限內容 |
-| [test.json](test.json) / [data/example_questions.json](data/example_questions.json) | 公開合成最小測試與示例資料 | 單題 `test.json`（`seed=20261128`）與雙題公開示例（1 題 `t`、1 題 `z`） | 完全公開合成示例，可供他人直接驗證與重跑 |
-| `data/computed_questions.json` | 由 [Compute.R](Compute.R) 依 `data/questions.json` 確定性計算產出 | 完整統計解答、`lookup_table` 與 `pdf_curve` | 衍生計算結果，由 R 腳本 100% 重建 |
+| [data/example_questions.json](data/example_questions.json) | 公開合成示例 | 兩題示例 | 歷史 test.json 目前缺檔，未變更 manifest |
+| `data/computed_questions.json` | 由 [Compute.R](Compute.R) 依 `data/questions.json` 確定性計算產出 | 完整統計解答、共用表格 與 `pdf_curve` | 衍生計算結果，由 R 腳本 100% 重建 |
 
 > 完整資料快照版本、產生日期、SHA-256 雜湊與「資料不能公開時之取得程序」請見 [data/SNAPSHOTS.md](data/SNAPSHOTS.md) 與 [data/manifest.json](data/manifest.json)。
 
@@ -109,14 +109,14 @@ Rscript Compute.R
 
 ### 預期輸出與數值／互動容差
 1. **R 計算輸出（`data/computed_questions.json`）**：
-   - 每題輸出包含：`se`、`df`、`stat`、`crit`、`p`、`decision`（`"reject"` 或 `"keep"`）、`conclusion`、`lookup_table`（`z` 檢定含 $35 \times 10$ 上尾機率矩陣 `upper_tail_matrix`；$t$ 檢定含約 13 列候選 `t_abs`、`p_one_tail`、`p_two_tail`）及 `pdf_curve`（161 個 `{x, y}` 點、`crit_cutoffs`、`stat`）。
-   - 若以 [test.json](test.json) 對應參數（`n = 49`, `xbar = 10.9`, `mu0 = 12.0`, `s = 3.5`, `h1 = "lt"`, `alpha = 0.05`）計算，理論值為：`se = 0.5`、`df = 48`、`stat = -2.2`、`crit ≈ -1.677224`、`p ≈ 0.016316`、`decision = "reject"`。
+   - 根物件 questions 保存原題、se、df、stat、crit、crit_cutoffs、cumulative、p、decision、conclusion 和 pdf_curve；tables 保存 z（35×10）、columns 和 t（199×11）。
+   - 若以歷史 test.json 對應參數（`n = 49`, `xbar = 10.9`, `mu0 = 12.0`, `s = 3.5`, `h1 = "lt"`, `alpha = 0.05`）計算，理論值為：`se = 0.5`、`df = 48`、`stat = -2.2`、`crit ≈ -1.677224`、`p ≈ 0.016316`、`decision = "reject"`。
 2. **數值驗證容差（`scripts/test_pipeline.py`）**：
    - Python 標準函式庫（常態 CDF 採 `math.erf`、Student-$t$ CDF 採數值積分／正則化不完全貝塔函數）獨立重算 `se`、`df`、`stat`、`crit`、`p` 後，與 R 輸出比對容差皆須 **$\le 1\times 10^{-4}$**，且 `decision` 必須完全一致。
 3. **遊戲互動（裁決庭 PDF 滑動標記容差）**：
-   - 玩家在第五站拖曳統計量標記時，方向須與對立假設一致，且須滿足 **`|p_marked - p| <= 0.01` 或 `|x_marked - stat| <= 0.15`**。
+   - 座標容差 ±0.02，方向鍵或按鈕步進 0.01。通過才校準，雙尾觀察值也須符號正確。嚴格超界才拒絕，p 僅在結算交叉說明。
 
-### 實測執行時間與驗證結果
+### 舊版實測紀錄（非本版驗收）
 - `.venv/bin/python .claude/skills/question-generator/Validate.py`：約 `0.07s`（exit 0）。
 - `.venv/bin/python scripts/test_pipeline.py`：實測 `0.641s` 全部通過（`Q01`–`Q06` 6 題統計量、臨界值、$p$ 值、查表資料與 161 點 PDF 曲線與 R 誤差皆 $< 10^{-4}$，實測上限 $\le 4.90\times 10^{-7}$；`Validate.py` 正常／`n=4` 邊界／異常案例皆符合預期；[index.html](index.html) 154,852 bytes 內嵌 6 題情境與 50 題觀念題、外部 URL 數量為 `0`）。
 - `Rscript scripts/record_r_env.R` 與 `Rscript -e 'renv::status()'`：合計約 `24s`（含 `renv` 沙盒啟動約 `10s`/次），輸出 `No issues found -- the project is in a consistent state.`。
@@ -158,10 +158,10 @@ Rscript Compute.R
    - 驗證 [index.html](index.html) 內嵌題庫與 50 題觀念題完整性，且無任何 `http://` / `https://` 外部腳本或樣式相依。
 2. **環境與快照測試**：
    - `.venv/bin/python scripts/check_reproducibility.py`（已通過：`data/example_questions.json PASSED`）
-   - `.venv/bin/python scripts/snapshot_manifest.py --verify`（已通過：5 份快照 `test.json`、`data/example_questions.json`、`data/questions.json`、`data/computed_questions.json`、`stats_concept_questions.json` SHA-256 皆 `[OK]`）
+   - `.venv/bin/python scripts/snapshot_manifest.py --verify`（目前 test.json 缺檔，其他四筆通過）
    - `Rscript -e 'renv::status()'`（已通過：`No issues found -- the project is in a consistent state.`）
 3. **實機瀏覽器端對端試玩與規範稽核**：
-   - 經 Google Chrome 158 Headless（CDP 連線 `file://.../index.html`）實機端對端試玩，0 個 JS console/page error，完整通過 8×8 迷宮移動、跳關 `-20 HP`、第 1–5 站含錯誤扣血與復原、$z$/$t$ 查表、PDF 曲線拖曳與裁決通關（Victory）、幽魂觀念題扣血與消失、HP 歸零 Game Over 與重試開新局。詳細逐項稽核報告見 [docs/RUBRIC_AUDIT.md](docs/RUBRIC_AUDIT.md)。
+   - 舊版經 Google Chrome 158 Headless（CDP 連線 `file://.../index.html`）實機端對端試玩，0 個 JS console/page error，完整通過 8×8 迷宮移動、跳關 `-20 HP`、第 1–5 站含錯誤扣血與復原、$z$/$t$ 查表、PDF 曲線拖曳與裁決通關（Victory）、幽魂觀念題扣血與消失、HP 歸零 Game Over 與重試開新局。詳細逐項稽核報告見 [docs/RUBRIC_AUDIT.md](docs/RUBRIC_AUDIT.md)。
 
 ### 資料不能公開時的取得程序與合成示例
 - 本專案目前所有內建題庫皆為去識別化合成資料與自編觀念題，無不可公開之個資或受限資料。
@@ -169,7 +169,7 @@ Rscript Compute.R
 
 ### 已知問題與限制
 1. **題目固定快照與跨語言 RNG 差異**：因 AI 產題不具確定性，且 R 與 Python 即使使用相同 `Mersenne-Twister` 種子亦不會產生相同隨機序列（詳見 [REPRODUCIBILITY.md](REPRODUCIBILITY.md)），跨語言流程須以已驗證之 `data/questions.json` 固定快照交接。
-2. **第 4 站 $z$ 表查表範圍限制**：互動式標準常態分布表涵蓋 $|z| \in [0.00, 3.49]$，因此出題規範要求所有題目之檢定統計量皆滿足 $|stat| \le 3.3$。
+2. **第 4 站 $z$ 表查表範圍限制**：互動式標準常態分布表涵蓋 $|z| \in [0.00, 3.49]$，另依遊戲出題規範要求所有題目之檢定統計量皆滿足 $|stat| \le 3.3$。
 3. **單一母體假設範圍**：目前遊戲核心僅涵蓋單母體平均數之 $z$ 檢定與 $t$ 檢定（`alpha` 支援 `0.1`、`0.05`、`0.01`），尚未包含雙樣本檢定、變異數檢定或卡方檢定。
 4. **團體交件待補項目**：正式組別名稱、成員署名、書面報告、簡報、5–7 分鐘 MP4 影片連結與附錄 D 授權同意書須於最終交件前由組員手動補齊。
 
@@ -191,3 +191,12 @@ Rscript Compute.R
 2. **改動 Python 套件**：執行 `.venv/bin/python -m pip freeze > requirements.txt` 保持版本明確（`==`）。
 3. **新增或調整亂數模擬**：同步更新 [config/reproducibility.json](config/reproducibility.json) 中的種子、次數與演算法方法。
 4. **新增或更新資料檔案**：執行 `.venv/bin/python scripts/snapshot_manifest.py --update`，並同步更新 [data/SNAPSHOTS.md](data/SNAPSHOTS.md) 的版本、日期與取得說明。
+
+### 離線改版操作及回歸測試
+
+地圖清單按位置排列，一般檢定答錯或踏入錯站扣 20 HP，不提供解題提示。關閉未完成挑戰後可點玩家格，或在焦點不在控制項時按 Enter 原地重開。完成後以綠勾標記，再經過不開窗。勝敗均展示完整解法，查表為近似值，判定依 R 結果。
+
+原題必填非空 claim，舊欄位 rumor_type 可省略。驗證失敗逐項寫入 stderr 並退出 1。使用 Python 3 執行 `python3 scripts/build_game.py`，僅當來源變動需要重算時加 `--run-r`。建置會比對全部來源欄位，驗證完成才替換產物。執行 `python3 scripts/test_pipeline.py` 測試隔離副本（找不到 Rscript 時跳過 R 測試）。瀏覽器開啟 index.html 後可在開發者主控台執行 [test_game.js](scripts/test_game.js)；測試會重新開始目前遊戲。
+
+首頁提供可跳過的三頁說明；遊戲中可重看。設定內可換題、重玩或調整種子。手機可展開調查筆記。
+[遺跡背景](src/gate.jpg)及[九格圖塊](src/tiles.jpg)為本次 ImageGen 原創素材，建置時以 data URI 內嵌，遊戲執行不需網路。見[實玩截圖](docs/screenshots/)。

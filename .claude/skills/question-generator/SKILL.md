@@ -34,7 +34,7 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
 
 ## 輸出格式
 
-`data/questions.json` 為 JSON 陣列，每題需包含 `Validate.py` 規定的全部 14 個必填欄位（`id`, `who`, `measure`, `unit`, `dec`, `test`, `h1`, `alpha`, `mu0`, `n`, `xbar`, `sigma`, `s`, `rumor_type`），另建議附帶選填欄位 `claim`：
+`data/questions.json` 為 JSON 陣列，每題需包含 `Validate.py` 規定的全部 14 個必填欄位（`id`, `who`, `measure`, `unit`, `dec`, `test`, `h1`, `alpha`, `mu0`, `n`, `xbar`, `sigma`, `s`, `claim`）
 
 ```json
 [
@@ -52,7 +52,6 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
     "xbar": 10.94,
     "sigma": 2.8,
     "s": null,
-    "rumor_type": "campus_dining",
     "claim": "學餐便當店宣稱重新規劃動線後，午間取餐平均排隊時間已縮短至少於過去的 12.0 分鐘。"
   }
 ]

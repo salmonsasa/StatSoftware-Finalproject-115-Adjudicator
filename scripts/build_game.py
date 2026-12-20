@@ -8,9 +8,12 @@ Usage (from repository root):
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import subprocess
 import sys
+import tempfile
+import math
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +46,7 @@ REQUIRED_COMPUTED_FIELDS = (
     "p",
     "decision",
     "conclusion",
-    "lookup_table",
+    "cumulative", "crit_cutoffs",
     "pdf_curve",
 )
 
@@ -77,24 +80,43 @@ def validate_computed_questions(data: Any) -> list[dict[str, Any]]:
         if item["decision"] not in ("reject", "keep"):
             raise ValueError(f"Question #{idx} has invalid decision={item['decision']!r}")
 
-        lookup = item["lookup_table"]
-        if not isinstance(lookup, dict) or lookup.get("type") != item["test"]:
-            raise ValueError(f"Question #{idx} has mismatched or invalid lookup_table.")
-        if lookup["type"] == "z":
-            for key in ("row_labels", "col_labels", "upper_tail_matrix", "target_row_idx", "target_col_idx"):
-                if key not in lookup:
-                    raise ValueError(f"Question #{idx} z lookup_table missing {key!r}")
-        else:
-            if not isinstance(lookup.get("rows"), list) or not lookup["rows"]:
-                raise ValueError(f"Question #{idx} t lookup_table missing non-empty 'rows'")
-
+        for key in ("stat", "se", "p", "crit", "df"):
+            if type(item[key]) not in (float, int) or not math.isfinite(item[key]):
+                raise ValueError(f"Question #{idx}: invalid {key}")
+        if item["se"] <= 0 or not 0 <= item["p"] <= 1 or item["df"] != item["n"] - 1:
+            raise ValueError(f"Question #{idx}: invalid SE/p/df")
+        direction = item["h1"]
+        k = item["crit"]
+        expected = [-k, k] if direction == "ne" else [k]
+        signed = -item["stat"] if direction == "lt" else (
+            abs(item["stat"]) if direction == "ne" else item["stat"])
+        if (item["crit_cutoffs"] != expected or (k < 0) != (direction == "lt")
+                or not math.isclose(item["cumulative"], 1-item["alpha"]/(2 if direction == "ne" else 1))
+                or (not math.isclose(signed, abs(k), abs_tol=1e-14, rel_tol=0)
+                    and (signed > abs(k)) != (item["decision"] == "reject"))):
+            raise ValueError(f"Question #{idx}: invalid critical region")
         pdf = item["pdf_curve"]
-        if not isinstance(pdf, dict) or not isinstance(pdf.get("points"), list) or not pdf["points"]:
-            raise ValueError(f"Question #{idx} missing non-empty pdf_curve.points")
-        if not isinstance(pdf.get("crit_cutoffs"), list) or not pdf["crit_cutoffs"]:
-            raise ValueError(f"Question #{idx} missing pdf_curve.crit_cutoffs")
-
+        if (len(pdf["points"]) != 161 or pdf["x_min"] >= -abs(k) or pdf["x_max"] <= abs(k)
+                or any(not math.isfinite(p["x"]) or not math.isfinite(p["y"]) for p in pdf["points"])):
+            raise ValueError(f"Question #{idx}: invalid density curve")
     return data
+
+
+def validate_tables(tables):
+    if tables["columns"] != [.5,.75,.8,.85,.9,.95,.975,.99,.995,.999,.9995]:
+        raise ValueError("Invalid t columns")
+    for name, height, width in [("z", 35, 10), ("t", 199, 11)]:
+        matrix = tables[name]
+        if len(matrix) != height:
+            raise ValueError(f"Invalid {name} rows")
+        for row in matrix:
+            if (len(row) != width or any(type(x) not in (float, int) or not math.isfinite(x)
+                    or x < 0 for x in row) or row != sorted(row)):
+                raise ValueError(f"Invalid {name} row")
+    if (tables["z"][19][6] != .975 or tables["t"][9][5:7] != [1.812, 2.228]
+            or any(v != round(.5*(1+math.erf(i/100/math.sqrt(2))),4)
+                   for i,v in enumerate(sum(tables["z"], [])))):
+        raise ValueError("Incorrect cumulative tables")
 
 
 def validate_concept_questions(data: Any) -> dict[str, Any]:
@@ -127,7 +149,7 @@ def validate_concept_questions(data: Any) -> dict[str, Any]:
 
 def safe_json_for_script(obj: Any) -> str:
     """Serialize JSON safely for inline <script> embedding by escaping '</'."""
-    raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    raw = json.dumps(obj, allow_nan=False, ensure_ascii=False, separators=(",", ":"))
     return raw.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
@@ -141,34 +163,45 @@ def build(run_r: bool = False) -> None:
     venv_python = Path(".venv/bin/python")
     py_exe = venv_python.as_posix() if venv_python.exists() else sys.executable
 
-    if run_r:
-        if not COMPUTE_R_SCRIPT.exists():
-            raise FileNotFoundError(f"R script not found: {COMPUTE_R_SCRIPT}")
-        print("[1/4] Running Rscript Compute.R ...")
-        run_step(["Rscript", COMPUTE_R_SCRIPT.as_posix()], "Rscript Compute.R")
-
-    print("[2/4] Running Validate.py ...")
-    run_step([py_exe, VALIDATE_SCRIPT.as_posix()], "Validate.py")
-
-    if not COMPUTED_PATH.exists():
-        raise FileNotFoundError(f"Missing {COMPUTED_PATH}; run with --run-r or generate it via Compute.R first.")
-    if not CONCEPT_PATH.exists():
-        raise FileNotFoundError(f"Missing {CONCEPT_PATH}")
-
-    print("[3/4] Validating JSON payloads ...")
-    computed_data = validate_computed_questions(json.loads(COMPUTED_PATH.read_text(encoding="utf-8")))
-    concept_data = validate_concept_questions(json.loads(CONCEPT_PATH.read_text(encoding="utf-8")))
-
-    print("[4/4] Injecting payloads into index.html ...")
-    template = TEMPLATE_PATH.read_text(encoding="utf-8")
-    if QUESTIONS_PLACEHOLDER not in template:
-        raise ValueError(f"Template missing placeholder: {QUESTIONS_PLACEHOLDER}")
-    if CONCEPT_PLACEHOLDER not in template:
-        raise ValueError(f"Template missing placeholder: {CONCEPT_PLACEHOLDER}")
-
-    html = template.replace(QUESTIONS_PLACEHOLDER, safe_json_for_script(computed_data), 1)
-    html = html.replace(CONCEPT_PLACEHOLDER, safe_json_for_script(concept_data), 1)
-    OUTPUT_PATH.write_text(html, encoding="utf-8")
+    run_step([py_exe, str(VALIDATE_SCRIPT)], "Validate.py")
+    source = json.loads(Path("data/questions.json").read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory(dir=".") as temp:
+        staged = Path(temp) / COMPUTED_PATH.name
+        if run_r:
+            run_step(["Rscript", str(COMPUTE_R_SCRIPT), str(staged)], "Rscript Compute.R")
+        path = staged if run_r else COMPUTED_PATH
+        bundle = json.loads(path.read_text(encoding="utf-8"))
+        validate_tables(bundle["tables"])
+        computed_data = validate_computed_questions(bundle["questions"])
+        derived = set("se df stat crit p decision conclusion cumulative crit_cutoffs pdf_curve".split())
+        originals = [{k: v for k, v in q.items() if k not in derived} for q in computed_data]
+        if originals != source or any(type(v) is bool for q in originals for v in q.values()):
+            raise ValueError("答案與來源不符，請使用 --run-r 重算")
+        concept_data = validate_concept_questions(json.loads(CONCEPT_PATH.read_text(encoding="utf-8")))
+        html = TEMPLATE_PATH.read_text(encoding="utf-8")
+        for name in ("gate", "tiles"):
+            encoded = base64.b64encode(Path(f"src/{name}.jpg").read_bytes()).decode("ascii")
+            html = html.replace(f"__{name.upper()}__", encoded)
+        for token, payload in [("/*__TABLES__*/{}", bundle["tables"]), (QUESTIONS_PLACEHOLDER, computed_data), (CONCEPT_PLACEHOLDER, concept_data)]:
+            if html.count(token) != 1:
+                raise ValueError(f"Invalid placeholder: {token}")
+            html = html.replace(token, safe_json_for_script(payload))
+        output = Path(temp) / OUTPUT_PATH.name
+        output.write_text(html, encoding="utf-8")
+        backup = Path(temp) / "previous"
+        if run_r:
+            if COMPUTED_PATH.exists():
+                backup.write_bytes(COMPUTED_PATH.read_bytes())
+            staged.replace(COMPUTED_PATH)
+        try:
+            output.replace(OUTPUT_PATH)
+        except OSError:
+            if run_r:
+                if backup.exists():
+                    backup.replace(COMPUTED_PATH)
+                else:
+                    COMPUTED_PATH.unlink()
+            raise
 
     print(
         f"Built {OUTPUT_PATH} successfully "
@@ -181,7 +214,7 @@ def main() -> int:
     parser.add_argument(
         "--run-r",
         action="store_true",
-        help="Run 'Rscript Compute.R' before validating and building index.html.",
+        help="Validate inputs, recompute with R, then build index.html.",
     )
     args = parser.parse_args()
     try:

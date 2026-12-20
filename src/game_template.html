@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>假設檢定迷宮裁決者 | Hypothesis Testing Maze Adjudicator</title>
+  <title>統計裁決者｜古代遺跡</title>
   <style>
     :root {
       --bg: #0b1220;
@@ -431,24 +431,16 @@
       display: none;
     }
 
-    .tile-station-next {
-      background: #422006;
-      border: 2px dashed var(--gold);
-      box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
-      color: #fef3c7;
+    .tile-station {
+      background: #233452;
+      border-color: #64748b;
     }
 
-    .tile-station-done {
-      background: #0f3d3b;
-      border: 2px solid var(--teal);
-      color: #ccfbf1;
-    }
-
-    .tile-station-locked {
-      background: #1e293b;
-      border: 2px dotted #94a3b8;
-      color: #cbd5e1;
-    }
+    .tile { padding: 0; }
+    .tile b { position: absolute; top: 0; right: 1px; font-size: 12px; }
+    .tile-player .compass { position: absolute; top: 0; left: 0; font-size: 10px; }
+    #move-feedback { color: #fda4af; font-weight: 700; text-align: center; }
+    #modal-feedback.is-visible { position: sticky; bottom: 0; background-color: var(--surface); }
 
     .tile-ghost {
       background: #2e1065;
@@ -937,14 +929,76 @@
       flex-direction: column;
       gap: 6px;
     }
+      :root{--gate:url(data:image/jpeg;base64,__GATE__);--surface:#211f1b;--surface-2:#302b23;--border:#796044;--accent:#ecc483;--text:#ffefd1;--muted:#c9bda8}
+    [hidden]{display:none!important}
+    body{background:linear-gradient(#090a09b8,#0c0a08ec),var(--gate) center/cover fixed;color:var(--text);min-height:100svh}
+    #home{min-height:100svh;background:linear-gradient(transparent 36%,#070a0a40 51%,#090907ba 85%),var(--gate) center/cover;display:grid;align-content:end;justify-items:center;padding:0 16px 8svh;text-align:center}
+    #home h1,.brand h1,.card-title,.modal-title{font-family:"Songti TC","Noto Serif TC",serif;color:#ffdf9e;letter-spacing:.1em;text-shadow:0 3px 6px #110b05}
+    #home h1{font-size:clamp(42px,6vw,88px);margin:8px 0 22px;line-height:1.2}
+    #home small{font:600 14px Georgia;letter-spacing:.38em;color:#ffda8b;text-shadow:0 1px 5px black}
+    #home #start{min-width:248px;font-size:20px;letter-spacing:.2em;padding:14px 24px}
+    .actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;margin:12px 0}
+    .app-shell{max-width:1120px;padding:14px;margin:auto}
+    .card,.modal-panel,.topbar,#scenario-banner,.summary-box,.formula-box,.facts,.seed-bar,.clue-item,.log-box{background:linear-gradient(115deg,#373128f7,#191917f7 65%);border:1px solid #957349;border-radius:6px;box-shadow:inset 0 0 0 3px #19150f,inset 0 0 0 4px #665135,0 5px 16px #0007;color:#eee1c7}
+    .card-header{background:linear-gradient(#63482c,#372819);padding:10px 16px;border-bottom:2px ridge #ab895d}
+    .card-title:before{content:"◇ ";color:#ffcd79}
+    .card,.side-stack,.main-grid>*{min-width:0}
+    .main-grid{display:grid;grid-template-columns:1.37fr 1fr;gap:16px}
+    .topbar{padding:10px 16px}.brand h1{font-size:23px}.brand-sub,.log-entry{color:#d8ccb6}
+    .badge,.seed-input,.hp-box,#coord,#df{background:#181713;border:1px solid #796040;color:#ffe0aa;padding:6px 10px;border-radius:5px}
+    .btn,.dpad-btn,#home button,.actions button,.slot,.choice-card,.ghost-opt-btn{background:linear-gradient(#52483a,#2c261e);border:1px solid #ac895b;border-radius:5px;box-shadow:inset 0 0 0 2px #211a13,0 2px 4px #090703;color:#fff0cd;padding:10px 15px;font-weight:650;cursor:pointer}
+    .actions .btn-primary,#home #start,.btn.btn-primary,[aria-pressed=true]:not(.lookup button){background:linear-gradient(#ad7336,#6c3c19);color:#fff2c8;border-color:#ffdb8f}
+    button:hover:not(:disabled){filter:brightness(1.22)}button:focus-visible,input:focus-visible{outline:3px solid #5ee5ff;outline-offset:-3px}
+    button:disabled{opacity:.55}
+    .maze-wrap{padding:14px}.maze-grid{width:min(100%,55vh);max-width:540px;gap:2px;padding:7px;background:#16130f;border:5px ridge #84633d;box-shadow:0 0 0 2px #23190b,0 6px 18px #0009}
+    .maze-grid .tile,.sprite{background:#827b6c url(data:image/jpeg;base64,__TILES__) 0 0/300% 300%;border:0;border-radius:3px;box-shadow:none;aspect-ratio:1}
+    .tile:after{display:none!important}
+    .maze-grid .tile-wall{background-color:#59371f;background-position:50% 0;box-shadow:inset 0 1px #93633b,0 2px 2px black}
+    .maze-grid .tile-ghost{background-position:0 50%;animation:float 2s infinite alternate}
+    .maze-grid .tile-player{background-position:100% 0;box-shadow:0 0 12px #2fdcff,inset 0 0 0 2px #65dafb;animation:arrive .22s}
+    .tile-adjacent{cursor:pointer}.tile-adjacent:hover{outline:2px solid #ffe0a3}
+    .tile-sub{position:absolute;bottom:0;color:white;background:#140e09cc;padding:1px 3px;font-size:clamp(9px,1vw,12px);font-weight:700}
+    .tile b{background:#103525;border-radius:50%;color:#70ff99!important;padding:2px;z-index:3}
+    .sprite{display:inline-block;width:32px;vertical-align:middle;margin-right:10px}
+    .station-row{padding:4px 10px;justify-content:flex-start}.station-list,.clues-grid{padding:10px;gap:5px}.station-row b{margin-left:auto}
+    .maze-footer{margin:8px auto 0;justify-content:space-evenly}.legend{color:#ead8b8}.dpad-btn{padding:0}
+    .log-box{max-height:126px;margin:8px;padding:12px}.clues-grid{grid-template-columns:1fr}.clue-item{padding:10px;overflow-wrap:anywhere}
+    .facts{padding:12px;line-height:1.7;text-align:center}.formula-box{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:6px;padding:14px 5px}.formula-box span{white-space:nowrap}
+    .formula-box .slot{min-width:0;width:50px;padding:12px 0;font-size:16px}
+    .modal-panel{max-width:840px;animation:arrive .18s}.modal-backdrop{background:#060705c9}.modal-header{border-color:#77603f}
+    .scroll{max-height:44svh;overflow:auto;overscroll-behavior:contain;scroll-padding:42px 0 0 54px}
+    .lookup{width:100%;border-spacing:0;background:#fff;color:#18223a;font:14px monospace;font-variant-numeric:tabular-nums}
+    .lookup th{position:sticky;left:0;background:#e2edea;padding:9px;z-index:1}.lookup thead th{top:0;z-index:2}.lookup thead th:first-child{z-index:3}
+    .lookup td{padding:0;border-bottom:1px solid #bfcbd7}.lookup.z td{border-right:1px solid #bfcbd7}
+    .lookup.z th{background:#295fbc;color:white}.z tbody tr:nth-child(10n+6),.z tbody tr:nth-child(10n+7),.z tbody tr:nth-child(10n+8),.z tbody tr:nth-child(10n+9),.z tbody tr:nth-child(10n+10){background:#e1edff}
+    .lookup button{width:100%;min-width:66px;padding:9px 4px;color:inherit;background:transparent;border:0;font:inherit;cursor:pointer}
+    .lookup button:hover,.lookup .picked,.lookup.z th.picked{background:#ffda86;color:#2b210a}
+    #df{width:86px}#coord{width:128px}#court{display:block;width:100%;touch-action:none;background:#131715;border-radius:5px;margin:12px auto}#values{text-align:center;overflow-wrap:anywhere}
+    #settings{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.seed-bar{width:100%;padding:12px}
+    @keyframes float{to{filter:brightness(1.23);transform:translateY(-2px)}}@keyframes arrive{from{opacity:.3;transform:translateY(5px) scale(.97)}}@keyframes hit{50%{transform:translateX(4px);color:#ff725c}}
+    .fb-error,.log-bad{animation:hit .25s}.fb-ok,.summary-box,.sprite{animation:arrive .32s}
+    @media(max-width:800px){.main-grid{grid-template-columns:1fr}.app-shell{padding:6px}.brand h1{font-size:17px}.topbar,.maze-wrap,.modal-panel{padding:10px}.maze-grid{width:min(100%,52svh);padding:3px;gap:1px}.brand-sub{font-size:12px}.formula-box .slot{width:42px}.modal-backdrop{padding:6px}.legend{display:none}.maze-footer{justify-content:center}.hud-controls{gap:5px}.btn{padding:7px 9px}#scenario-banner{font-size:13px;padding:10px;margin:6px 0}.card-header{padding:8px 12px}.modal-title{font-size:18px}#home{background-position:50% center}.actions{gap:6px}.actions button{padding:10px}.tile-sub{padding:0 2px}.modal-header button{white-space:nowrap}}
+    .reward{width:70px;animation:treasure .45s}.hp-box{transition:color .2s}
+    @keyframes treasure{from{transform:scale(.6) rotate(-10deg);filter:brightness(2)}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <main id="home"><small>◆　A D J U D I C A T O R　◆</small><h1>統計裁決者</h1>
+  <button id="start">開始冒險</button><div class="actions"><button id="guide">遊戲說明</button><button id="advanced">進階設定</button></div></main>
+  <div id="settings" hidden><select id="question-select" class="seed-input" style="width:auto;max-width:210px;" aria-label="切換題目"></select>
+        <button type="button" class="btn" id="btn-retry-question" title="保留目前題目重新開始">🔄 重試本題</button>
+        <button type="button" class="btn btn-primary" id="btn-new-round" title="隨機抽取新題目與新迷宮">🎲 換題開新局</button><div class="seed-bar">
+          <span>迷宮種子碼：</span>
+          <input type="number" id="seed-input" class="seed-input" aria-label="迷宮種子碼" />
+          <button type="button" class="btn" id="btn-apply-seed">套用 / 重玩同種子</button>
+          <button type="button" class="btn" id="btn-random-seed">✨ 隨機新種子</button>
+        </div><span class="badge badge-teal" id="bfs-badge">BFS ✓</span></div>
+  <div class="app-shell" hidden>
     <header class="topbar">
       <div class="brand">
-        <h1>🧭 假設檢定迷宮裁決者 <span class="badge badge-accent" id="question-badge">載入中</span></h1>
-        <div class="brand-sub">依序走訪 5 大檢定關卡，躲避或擊退統計幽魂，完成審判！</div>
+        <h1>統計裁決者 <span class="badge badge-accent" id="question-badge">載入中</span></h1>
+        <div class="brand-sub">方向鍵移動 · 點玩家或按 Enter 重開挑戰</div>
       </div>
       <div class="hud-controls">
         <div class="hp-box" aria-label="生命值">
@@ -952,9 +1006,7 @@
           <div class="hp-track"><div class="hp-fill" id="hp-fill"></div></div>
           <span class="hp-num" id="hp-num">100 / 100</span>
         </div>
-        <select id="question-select" class="seed-input" style="width:auto;max-width:210px;" aria-label="切換題目"></select>
-        <button type="button" class="btn" id="btn-retry-question" title="保留目前題目重新開始">🔄 重試本題</button>
-        <button type="button" class="btn btn-primary" id="btn-new-round" title="隨機抽取新題目與新迷宮">🎲 換題開新局</button>
+        <button class="btn" id="help">說明</button><button class="btn" id="gear">設定</button>
       </div>
     </header>
 
@@ -964,27 +1016,23 @@
       <!-- Left Column: Maze -->
       <section class="card" aria-label="8x8 探索迷宮">
         <div class="card-header">
-          <h2 class="card-title">🗺️ 8×8 檢定迷宮 <span class="badge badge-teal" id="bfs-badge">BFS ✓</span></h2>
+          <h2 class="card-title">遺跡迷宮 </h2>
           <span class="badge badge-gold" id="turn-badge">步數：0</span>
         </div>
 
-        <div class="seed-bar">
-          <span>迷宮種子碼：</span>
-          <input type="number" id="seed-input" class="seed-input" aria-label="迷宮種子碼" />
-          <button type="button" class="btn" id="btn-apply-seed">套用 / 重玩同種子</button>
-          <button type="button" class="btn" id="btn-random-seed">✨ 隨機新種子</button>
-        </div>
+
 
         <div class="maze-wrap">
           <div class="maze-grid" id="maze-grid" role="grid" aria-label="8乘8迷宮地圖"></div>
 
+          <div id="move-feedback" role="status"></div>
           <div class="maze-footer">
             <div class="legend">
-              <span class="legend-item">🧭 玩家</span>
-              <span class="legend-item">▶①..⑤ 下一關卡</span>
+              <span class="legend-item">藍光玩家</span>
+
               <span class="legend-item">✓ 已完成</span>
-              <span class="legend-item">🔒 未解鎖</span>
-              <span class="legend-item">👻 統計幽魂</span>
+
+              <span class="legend-item">紫色幽魂</span>
             </div>
             <div class="dpad" aria-label="方向鍵操作">
               <button type="button" class="dpad-btn dpad-up" data-dir="-1,0" aria-label="向上">↑</button>
@@ -1000,23 +1048,17 @@
       <aside class="side-stack">
         <section class="card" aria-label="關卡進度">
           <div class="card-header">
-            <h2 class="card-title">🚩 檢定流程進度</h2>
-            <span class="badge badge-accent" id="step-badge">目標：第 1 站</span>
+            <h2 class="card-title">遺跡機關</h2>
+            <span class="badge badge-accent" id="step-badge">已完成 0 / 5</span>
           </div>
           <div class="station-list" id="station-list"></div>
         </section>
 
-        <section class="card" aria-label="線索面板">
-          <div class="card-header">
-            <h2 class="card-title">🔎 線索面板（Clues）</h2>
-            <span class="badge badge-violet" id="ghosts-badge">幽魂剩餘：5</span>
-          </div>
-          <div class="clues-grid" id="clues-grid"></div>
-        </section>
+        <details class="card" id="notes"><summary class="card-header" style="cursor:pointer">調查筆記 ▾ <span class="badge" id="ghosts-badge"></span></summary><div class="clues-grid" id="clues-grid"></div></details>
 
         <section class="card" aria-label="行動日誌">
           <div class="card-header">
-            <h2 class="card-title">📜 行動紀錄</h2>
+            <h2 class="card-title">行動紀錄</h2>
           </div>
           <div class="log-box" id="log-box" aria-live="polite"></div>
         </section>
@@ -1040,6 +1082,7 @@
   </div>
 
   <script>
+    const TABLES = /*__TABLES__*/{};
     const QUESTIONS_DATA = /*__QUESTIONS_DATA__*/[];
     const CONCEPT_QUESTIONS_DATA = /*__CONCEPT_QUESTIONS_DATA__*/{};
 
@@ -1047,7 +1090,7 @@
       { id: 1, name: "假設建立機", icon: "⚖️", short: "假設" },
       { id: 2, name: "抽樣資訊包", icon: "📦", short: "抽樣" },
       { id: 3, name: "統計量計算器", icon: "🧮", short: "計算" },
-      { id: 4, name: "P值對照表", icon: "📊", short: "P表" },
+      { id: 4, name: "臨界值表", icon: "📊", short: "查表" },
       { id: 5, name: "裁決庭", icon: "🏛️", short: "裁決" }
     ];
 
@@ -1070,20 +1113,13 @@
         sampleCollected: false,
         testChosen: null,
         statRevealed: false,
-        pRevealed: false,
-        markedX: null,
-        markedP: null,
+        lookup: null,
         decisionChosen: null
       },
       usedConceptIds: new Set(),
       ghostHistory: [],
       logs: [],
-      calcSlots: [null, null, null, null],
-      calcDist: null,
-      activeChip: null,
-      activeSlotIdx: null,
-      zTailMode: null,
-      zPickedCell: null
+      pick: null
     };
 
     /* ================= Seeded PRNG ================= */
@@ -1107,97 +1143,6 @@
     }
 
     /* ================= Statistical Helpers ================= */
-    function erf(x) {
-      const sign = x < 0 ? -1 : 1;
-      const ax = Math.abs(x);
-      const t = 1 / (1 + 0.3275911 * ax);
-      const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-ax * ax);
-      return sign * y;
-    }
-
-    function normalCDF(x) {
-      return 0.5 * (1 + erf(x / Math.SQRT2));
-    }
-
-    function logGamma(z) {
-      const cof = [
-        76.18009172947146, -86.50532032941677, 24.01409824083091,
-        -1.231739572450155, 0.001208650973866179, -0.000005395239384953
-      ];
-      let y = z;
-      let x = z;
-      let tmp = x + 5.5;
-      tmp -= (x + 0.5) * Math.log(tmp);
-      let ser = 1.000000000190015;
-      for (let j = 0; j < 6; j++) {
-        y += 1;
-        ser += cof[j] / y;
-      }
-      return -tmp + Math.log(2.5066282746310005 * ser / x);
-    }
-
-    function betacf(a, b, x) {
-      const MAXIT = 200;
-      const EPS = 3e-12;
-      const FPMIN = 1e-30;
-      const qab = a + b;
-      const qap = a + 1;
-      const qam = a - 1;
-      let c = 1;
-      let d = 1 - qab * x / qap;
-      if (Math.abs(d) < FPMIN) d = FPMIN;
-      d = 1 / d;
-      let h = d;
-      for (let m = 1; m <= MAXIT; m++) {
-        const m2 = 2 * m;
-        let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
-        d = 1 + aa * d;
-        if (Math.abs(d) < FPMIN) d = FPMIN;
-        c = 1 + aa / c;
-        if (Math.abs(c) < FPMIN) c = FPMIN;
-        d = 1 / d;
-        h *= d * c;
-        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
-        d = 1 + aa * d;
-        if (Math.abs(d) < FPMIN) d = FPMIN;
-        c = 1 + aa / c;
-        if (Math.abs(c) < FPMIN) c = FPMIN;
-        d = 1 / d;
-        const del = d * c;
-        h *= del;
-        if (Math.abs(del - 1) < EPS) break;
-      }
-      return h;
-    }
-
-    function betainc(x, a, b) {
-      if (x <= 0) return 0;
-      if (x >= 1) return 1;
-      const bt = Math.exp(
-        logGamma(a + b) - logGamma(a) - logGamma(b) +
-        a * Math.log(x) + b * Math.log(1 - x)
-      );
-      if (x < (a + 1) / (a + b + 2)) {
-        return bt * betacf(a, b, x) / a;
-      }
-      return 1 - bt * betacf(b, a, 1 - x) / b;
-    }
-
-    function studentTCDF(t, df) {
-      if (t === 0) return 0.5;
-      const x = df / (df + t * t);
-      const pTwo = betainc(x, df / 2, 0.5);
-      return t > 0 ? 1 - 0.5 * pTwo : 0.5 * pTwo;
-    }
-
-    function computeTailP(q, xVal) {
-      const cdf = q.test === "z" ? normalCDF(xVal) : studentTCDF(xVal, q.df);
-      if (q.h1 === "lt") return cdf;
-      if (q.h1 === "gt") return 1 - cdf;
-      const absCdf = q.test === "z" ? normalCDF(Math.abs(xVal)) : studentTCDF(Math.abs(xVal), q.df);
-      return 2 * (1 - absCdf);
-    }
-
     function formatH1Symbol(h1) {
       if (h1 === "lt") return "<";
       if (h1 === "gt") return ">";
@@ -1236,6 +1181,14 @@
         }
       }
       return dist;
+    }
+
+    function orderedReachable(grid, stations) {
+      return stations.every(({r,c}, i) => {
+        const map = grid.map(row => row.slice());
+        for (const future of stations.slice(i+1)) map[future.r][future.c] = 0;
+        return bfsReachable(map, stations[i-1] || {r:0,c:0})[r][c] >= 0;
+      });
     }
 
     function generateMaze(seed) {
@@ -1332,11 +1285,15 @@
         // 4. Explicit BFS verification
         const allOk = stations.every(s => dist[s.r][s.c] > 0) &&
           ghosts.every(g => dist[g.r][g.c] > 0);
-        if (allOk) {
+        if (allOk && orderedReachable(grid, stations)) {
           return { grid, start, stations, ghosts, bfsVerified: true };
         }
       }
-      throw new Error("無法產生可達的 8x8 迷宮");
+      const grid = Array.from({length:N}, () => Array(N).fill(1));
+      const stations = STATION_META.map((s,i) => ({...s,r:1+i,c:1+i}));
+      const ghosts = stations.map(({id}) => ({id,r:7,c:id,alive:true}));
+      if (!orderedReachable(grid, stations)) throw Error("備援地圖不可達");
+      return {grid, stations, ghosts, start:{r:0,c:0}, bfsVerified:true};
     }
 
     /* ================= Game Lifecycle ================= */
@@ -1378,6 +1335,7 @@
       state.stations = maze.stations;
       state.ghosts = maze.ghosts;
       state.hp = 100;
+      document.getElementById("move-feedback").textContent = "";
       state.turns = 0;
       state.currentStep = 1;
       state.modalOpen = false;
@@ -1387,19 +1345,16 @@
         sampleCollected: false,
         testChosen: null,
         statRevealed: false,
-        pRevealed: false,
-        markedX: null,
-        markedP: null,
+        lookup: null,
         decisionChosen: null
       };
       state.ghostHistory = [];
       state.logs = [];
-      state.calcSlots = [null, null, null, null];
-      state.calcDist = null;
-      state.activeChip = null;
-      state.activeSlotIdx = null;
-      state.zTailMode = null;
-      state.zPickedCell = null;
+      state.draft={slots:Array(8).fill(null),dist:null};
+      state.undo=[];
+      state.pick=null;
+      state.court={phase:0,tail:null,boundary:null,stat:null};
+      state.usedConceptIds.clear();
 
       closeModal();
       document.getElementById("seed-input").value = state.mazeSeed;
@@ -1410,8 +1365,11 @@
     }
 
     function applyDamage(amount, reason) {
+      if(state.gameStatus!=="playing")return false;
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        document.querySelector(".hp-box").animate([{background:"#a62825"},{background:"#181713"}],300);
       state.hp = Math.max(0, state.hp - amount);
-      addLog(`${reason}（HP -${amount}，剩餘 ${state.hp}）`, "bad");
+      addLog(amount === 20 ? reason : `${reason}（HP -${amount}，剩餘 ${state.hp}）`, "bad");
       renderHud();
       if (state.hp <= 0) {
         state.gameStatus = "gameover";
@@ -1426,6 +1384,7 @@
     }
 
     function movePlayer(dr, dc) {
+      if (Math.abs(dr)+Math.abs(dc) !== 1) return;
       if (state.modalOpen || state.gameStatus !== "playing") return;
       const nr = state.player.r + dr;
       const nc = state.player.c + dc;
@@ -1433,6 +1392,7 @@
       if (state.grid[nr][nc] !== 1) return;
 
       state.player = { r: nr, c: nc };
+      document.getElementById("move-feedback").textContent = "";
       state.turns += 1;
 
       // 1. Check ghost collision on destination tile
@@ -1445,10 +1405,10 @@
 
       // 2. Check station on destination tile (modal freezes map before ghosts move)
       const hitStation = state.stations.find(s => s.r === nr && s.c === nc);
-      if (hitStation) {
+      if (hitStation && hitStation.id >= state.currentStep) {
         renderAll();
         handleStationVisit(hitStation);
-        return;
+        if (state.modalOpen) return;
       }
 
       // 3. Move active ghosts 1 step orthogonally (never while modal is open)
@@ -1491,6 +1451,9 @@
     /* ================= Modal Helpers ================= */
     function openModal(title, subtitle, bodyHtml, options = {}) {
       state.modalOpen = true;
+      el("home").inert=true;
+      document.querySelector(".app-shell").inert = true;
+      document.getElementById("modal-panel").scrollTop = 0;
       document.getElementById("modal-title").textContent = title;
       document.getElementById("modal-subtitle").textContent = subtitle || "";
       document.getElementById("modal-body").innerHTML = bodyHtml;
@@ -1500,6 +1463,9 @@
       const closeBtn = document.getElementById("modal-close-btn");
       closeBtn.style.display = options.hideClose ? "none" : "inline-flex";
       document.getElementById("modal-backdrop").classList.add("is-open");
+      document.body.style.overflow="hidden";
+      el("modal-panel").tabIndex=-1;
+      el("modal-panel").focus({preventScroll:true});
     }
 
     function showFeedback(kind, html) {
@@ -1509,6 +1475,19 @@
     }
 
     function closeModal() {
+      if(el("settings").parentElement===el("modal-body")){
+        el("settings").hidden=true;
+        document.body.append(el("settings"));
+        if(!el("home").hidden)state.gameStatus="home";
+      }
+      document.body.style.overflow="";
+      el("home").inert=false;
+      document.querySelector(".app-shell").inert = false;
+      document.getElementById("modal-title").textContent = "";
+      document.getElementById("modal-subtitle").textContent = "";
+      document.getElementById("modal-body").replaceChildren();
+      document.getElementById("modal-feedback").replaceChildren();
+      document.activeElement.blur();
       state.modalOpen = false;
       document.getElementById("modal-backdrop").classList.remove("is-open");
     }
@@ -1535,7 +1514,7 @@
         ghost.alive = false;
         return;
       }
-      addLog(`遭遇統計幽魂 #${ghost.id}（題目 #${cq.id}：${cq.topic}）`, "warn");
+      addLog(`遭遇統計幽魂（題目：${cq.topic}）`, "warn");
 
       const optsHtml = ["A", "B", "C", "D"].map(key => `
         <button type="button" class="btn ghost-opt-btn" data-opt="${key}">
@@ -1546,7 +1525,7 @@
       const bodyHtml = `
         <div class="scenario-banner">
           <span class="badge badge-violet">${escapeHtml(cq.topic)}</span>
-          <span class="badge badge-accent">觀念題 #${cq.id}</span>
+          <span class="badge badge-accent">觀念題</span>
           <p style="margin:8px 0 0;font-weight:600;">${escapeHtml(cq.question)}</p>
         </div>
         <div class="ghost-opts" id="ghost-opts">${optsHtml}</div>
@@ -1555,7 +1534,7 @@
         </div>
       `;
 
-      openModal(`👻 統計幽魂攔路（幽魂 #${ghost.id}）`, "答對不受傷，答錯扣 10 HP；作答後幽魂會消散。", bodyHtml, { hideClose: true });
+      openModal(`👻 統計幽魂攔路（幽魂）`, "答對不受傷，答錯扣 10 HP；作答後幽魂會消散。", bodyHtml, { hideClose: true });
 
       const optsContainer = document.getElementById("ghost-opts");
       optsContainer.querySelectorAll("button").forEach(btn => {
@@ -1575,10 +1554,10 @@
           });
 
           if (correct) {
-            addLog(`擊退統計幽魂 #${ghost.id}！觀念題 #${cq.id} 答對（0 傷害）。`, "good");
+            addLog(`擊退統計幽魂！觀念題 答對（0 傷害）。`, "good");
             showFeedback("ok", `<strong>✓ 答對了！（未受傷害）</strong><br/>解析：${escapeHtml(cq.explanation)}`);
           } else {
-            const died = applyDamage(10, `統計幽魂 #${ghost.id} 觀念題答錯（選 ${chosen}，正解 ${cq.answer}）`);
+            const died = applyDamage(10, `統計幽魂 觀念題答錯（選 ${chosen}，正解 ${cq.answer}）`);
             showFeedback("error", `<strong>✗ 答錯了！正確答案為 ${cq.answer}（HP -10）</strong><br/>解析：${escapeHtml(cq.explanation)}`);
             if (died) {
               document.getElementById("ghost-continue-btn").textContent = "查看結算畫面";
@@ -1603,792 +1582,287 @@
     }
 
     /* ================= Stations 1..5 ================= */
-    function handleStationVisit(station) {
-      if (station.id > state.currentStep) {
-        const expected = STATION_META[state.currentStep - 1];
-        const died = applyDamage(20, `跳關誤入第 ${station.id} 站【${station.name}】`);
-        openModal(
-          `⛔ 順序錯誤：第 ${station.id} 站【${station.name}】尚未解鎖`,
-          "必須依照 1 → 2 → 3 → 4 → 5 順序完成檢定關卡",
-          `<p>你目前位於第 <strong>${state.currentStep}</strong> 階段，必須先完成 <strong>第 ${expected.id} 站：${expected.icon} ${expected.name}</strong>，才能前往後續關卡。</p>
-           <div style="margin-top:12px;"><button type="button" class="btn btn-primary" id="order-ack-btn">${died ? "前往結算畫面" : "返回迷宮"}</button></div>`,
-          { hideClose: died }
-        );
-        showFeedback("error", "違規跳關扣除 <strong>20 HP</strong>！");
-        document.getElementById("order-ack-btn").onclick = () => {
-          closeModal();
-          if (died) openGameOverModal();
+    function handleStationVisit(station, reopen = false) {
+      if (state.modalOpen || state.gameStatus !== "playing" || !station) return;
+      if (station.id === state.currentStep) {
+        [openStation1, openStation2, openStation3, openStation4, openStation5][station.id-1]();
+      } else if (!reopen && station.id > state.currentStep) {
+        document.getElementById("move-feedback").textContent = "順序錯誤，扣 20 HP";
+        if (applyDamage(20, "順序錯誤，扣 20 HP")) openGameOverModal();
+      }
+    }
+
+    function reopenHere() {
+      handleStationVisit(state.stations.find(s => s.r === state.player.r && s.c === state.player.c), true);
+    }
+
+    function wrongAnswer() {
+      const message = "答案錯誤，扣 20 HP";
+      if (applyDamage(20, message)) openGameOverModal();
+      else showFeedback("error", message);
+    }
+
+    function completeStation(result) {
+      const station = state.stations[state.currentStep - 1];
+      state.currentStep++;
+      addLog(station.name + " ✓ " + result, "good");
+      renderAll();
+      openModal(station.name, "✓ 已完成",
+        `<div class="actions"><span class="sprite reward" style="background-position:${position(station)}"></span>${escapeHtml(result)}</div><button class="btn btn-primary" id="back">返回迷宮</button>`, {hideClose:true});
+      document.getElementById("back").onclick = closeModal;
+    }
+
+    function hypotheses(q) {
+      return `H₀: μ ${formatH0Symbol(q.h1)} ${q.mu0} ｜ H₁: μ ${formatH1Symbol(q.h1)} ${q.mu0}`;
+    }
+
+    function openStation1() {
+      const q = state.question;
+      openModal("假設建立機", "選擇假設對",
+        `<p>${escapeHtml(q.claim)}</p><div class="choice-grid" id="s1-choices">${["lt","gt","ne"].map(h1 =>
+          `<button class="choice-card" data-h1="${h1}">${escapeHtml(hypotheses({...q,h1}))}</button>`).join("")}</div>`);
+      for (const btn of document.querySelectorAll("#s1-choices button")) {
+        btn.onclick = () => {
+          if (btn.dataset.h1 !== q.h1) return wrongAnswer();
+          state.clues.h1Chosen = q.h1;
+          completeStation(hypotheses(q));
         };
-        return;
       }
-
-      const reviewMode = station.id < state.currentStep;
-      if (station.id === 1) openStation1(reviewMode);
-      else if (station.id === 2) openStation2(reviewMode);
-      else if (station.id === 3) openStation3(reviewMode);
-      else if (station.id === 4) openStation4(reviewMode);
-      else if (station.id === 5) openStation5();
     }
 
-    function openStation1(reviewMode) {
-      const q = state.question;
-      const sdHint = q.test === "z" ? "已知母體標準差 σ" : "母體標準差 σ 未知（使用樣本標準差 s）";
-      const claimText = q.claim ? q.claim : `檢驗 ${q.who} 的「${q.measure}」是否與基準 ${q.mu0} ${q.unit} 有顯著差異。`;
-
-      const choices = [
-        { h1: "lt", title: "左尾檢定 (<)", desc: `H₀: μ ≥ ${q.mu0}  vs  H₁: μ < ${q.mu0}` },
-        { h1: "gt", title: "右尾檢定 (>)", desc: `H₀: μ ≤ ${q.mu0}  vs  H₁: μ > ${q.mu0}` },
-        { h1: "ne", title: "雙尾檢定 (≠)", desc: `H₀: μ = ${q.mu0}  vs  H₁: μ ≠ ${q.mu0}` }
-      ];
-
-      const bodyHtml = `
-        <div class="scenario-banner">
-          <div><strong>對象：</strong>${escapeHtml(q.who)} ｜ <strong>指標：</strong>${escapeHtml(q.measure)}（單位：${escapeHtml(q.unit)}）</div>
-          <div><strong>基準值 μ₀：</strong>${q.mu0} ${escapeHtml(q.unit)} ｜ <strong>顯著水準 α：</strong>${q.alpha} ｜ <strong>標準差資訊：</strong>${sdHint}</div>
-          <div style="margin-top:6px;"><strong>傳聞主張：</strong>${escapeHtml(claimText)}</div>
-        </div>
-        <p>${reviewMode ? "✅ 本站已完成（回顧模式，無懲罰）：" : "請根據傳聞方向選擇正確的假設對（H₀ vs H₁）："}</p>
-        <div class="choice-grid" id="s1-choices">
-          ${choices.map(c => `
-            <button type="button" class="choice-card ${reviewMode && c.h1 === q.h1 ? "is-selected" : ""}" data-h1="${c.h1}" ${reviewMode ? "disabled" : ""}>
-              <div style="font-weight:700;margin-bottom:4px;">${c.title}</div>
-              <div style="font-family:var(--font-mono);font-size:0.84rem;color:var(--accent);">${c.desc}</div>
-            </button>
-          `).join("")}
-        </div>
-        ${reviewMode ? `<div style="margin-top:12px;"><button type="button" class="btn btn-primary" id="s1-done-btn">關閉回顧</button></div>` : ""}
-      `;
-
-      openModal("⚖️ 第 1 站：假設建立機", reviewMode ? "已解鎖回顧模式" : "建立正確的虛無假設與對立假設", bodyHtml);
-
-      if (reviewMode) {
-        showFeedback("ok", `已確認假設方向：<strong>${h1Label(q.h1)}</strong>（H₀: μ ${formatH0Symbol(q.h1)} ${q.mu0}, H₁: μ ${formatH1Symbol(q.h1)} ${q.mu0}）`);
-        document.getElementById("s1-done-btn").onclick = closeModal;
-        return;
-      }
-
-      document.getElementById("s1-choices").querySelectorAll("button").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const picked = btn.dataset.h1;
-          if (picked === q.h1) {
-            state.clues.h1Chosen = picked;
-            state.currentStep = 2;
-            addLog(`第 1 站完成：確立 ${h1Label(q.h1)}。`, "good");
-            renderAll();
-            showFeedback("ok", `✓ 建立成功！對立假設為 <strong>H₁: μ ${formatH1Symbol(q.h1)} ${q.mu0}</strong>。<br/>下一步請前往 <strong>第 2 站：📦 抽樣資訊包</strong>。`);
-            document.getElementById("s1-choices").querySelectorAll("button").forEach(b => { b.disabled = true; });
-            btn.classList.add("is-selected");
-            const nextWrap = document.createElement("div");
-            nextWrap.style.marginTop = "12px";
-            nextWrap.innerHTML = `<button type="button" class="btn btn-primary" id="s1-next-btn">前往探索第 2 站</button>`;
-            document.getElementById("modal-body").appendChild(nextWrap);
-            document.getElementById("s1-next-btn").onclick = closeModal;
-          } else {
-            const died = applyDamage(20, `第 1 站假設方向選錯（選 ${h1Label(picked)}）`);
-            showFeedback("error", `✗ 方向不符（HP -20）！提示：請仔細閱讀傳聞中的關鍵字——「低於／少於／縮短」對應左尾 (<)、「高於／超過／增加」對應右尾 (>)、「不同／改變／有差異」對應雙尾 (≠)。`);
-            if (died) {
-              closeModal();
-              openGameOverModal();
-            }
-          }
-        });
-      });
+    function sample(q) {
+      return `n = ${q.n} ｜ x̄ = ${q.xbar} ${q.unit} ｜ ${q.test === "z" ? "σ = "+q.sigma : "s = "+q.s}`;
     }
 
-    function openStation2(reviewMode) {
-      const q = state.question;
-      const sdLabel = q.test === "z" ? "母體標準差 σ" : "樣本標準差 s";
-      const sdVal = q.test === "z" ? q.sigma : q.s;
-
-      const bodyHtml = `
-        <div class="scenario-banner">
-          <p style="margin:0 0 8px;">現場調查小組剛傳回抽樣結果：</p>
-          <div class="clues-grid">
-            <div class="clue-item"><span class="clue-k">樣本數 n</span><span class="clue-v">${q.n}</span></div>
-            <div class="clue-item"><span class="clue-k">樣本平均數 x̄</span><span class="clue-v">${q.xbar} ${escapeHtml(q.unit)}</span></div>
-            <div class="clue-item clue-item-wide"><span class="clue-k">${sdLabel}</span><span class="clue-v">${sdVal} ${escapeHtml(q.unit)}</span></div>
-          </div>
-        </div>
-        <div style="margin-top:12px;">
-          <button type="button" class="btn btn-primary" id="btn-collect-clues">
-            ${reviewMode ? "✓ 關閉回顧" : "📥 收入線索面板並前往第 3 站"}
-          </button>
-        </div>
-      `;
-
-      openModal("📦 第 2 站：抽樣資訊包", reviewMode ? "已解鎖回顧模式" : "收集實地抽樣數據", bodyHtml);
-      if (reviewMode) {
-        showFeedback("ok", "抽樣數據已收錄於右側「線索面板」。");
-        document.getElementById("btn-collect-clues").onclick = closeModal;
-        return;
-      }
-
+    function openStation2() {
+      openModal("抽樣資訊包", "收集樣本資料", '<button class="btn btn-primary" id="btn-collect-clues">收取資料</button>');
       document.getElementById("btn-collect-clues").onclick = () => {
         state.clues.sampleCollected = true;
-        state.currentStep = 3;
-        addLog(`第 2 站完成：取得 n=${q.n}, x̄=${q.xbar}, ${q.test === "z" ? "σ" : "s"}=${sdVal}。`, "good");
-        renderAll();
-        closeModal();
+        completeStation(sample(state.question));
       };
     }
 
-    function openStation3(reviewMode) {
-      const q = state.question;
-      const sdKey = q.test === "z" ? "sigma" : "s";
-      const sdLabel = q.test === "z" ? `σ = ${q.sigma}` : `s = ${q.s}`;
+    const el = id => document.getElementById(id);
+    const fmt = n => {
+      const q=state.question;
+      const near=q && Math.abs(Math.abs(q.stat)-Math.abs(q.crit))<1e-7;
+      return near ? String(n) : String(Number(n.toPrecision(10)));
+    };
+    const ops = ["＋","−","×","÷"], unary = ["√","平方"];
+    const types = ["data","op","data","op","data","op","unary","data"];
+    function formulaOK(q,d) {
+      const keys = ["xbar","−","mu0","÷",q.test==="z"?"sigma":"s","÷","√","n"];
+      return d.dist===q.test && keys.every((k,i)=>d.slots[i]===k);
+    }
 
-      if (reviewMode) {
-        const bodyHtml = `
-          <div class="summary-box">
-            <div><strong>檢定分布：</strong>${q.test.toUpperCase()} 檢定（${q.test === "t" ? `自由度 df = ${q.df}` : "已知母體標準差"}）</div>
-            <div><strong>標準誤 SE：</strong>${q.se.toFixed(4)}</div>
-            <div><strong>檢定統計量 ${q.test}：</strong><span style="color:var(--teal);font-weight:700;">${q.stat.toFixed(4)}</span></div>
-          </div>
-          <button type="button" class="btn btn-primary" id="s3-close-btn">關閉回顧</button>
-        `;
-        openModal("🧮 第 3 站：統計量計算器", "已解鎖回顧模式", bodyHtml);
-        document.getElementById("s3-close-btn").onclick = closeModal;
-        return;
+    function openStation3() {
+      const q=state.question, d=state.draft;
+      const data={n:`n = ${q.n}`,mu0:`μ₀ = ${q.mu0}`,xbar:`x̄ = ${q.xbar}`};
+      if(q.test==="z") data.sigma=`σ = ${q.sigma}`;
+      else data.s=`s = ${q.s}`;
+      const keys={data:Object.keys(data),op:ops,unary};
+      const slot=i=>`<button class="slot" data-slot="${i}" aria-label="${({data:"資料",op:"運算",unary:"一元運算"})[types[i]]}槽"></button>`;
+      openModal("統計量計算器","選擇分布，點選或拖入籌碼。也可先選空槽；點已填槽可移除。",`
+        <div class="actions"><button data-dist="z">Z 分布</button><button data-dist="t">t 分布</button></div>
+        <div class="formula-box"><span>( ${slot(0)} ${slot(1)} ${slot(2)} )</span> ${slot(3)}
+        <span>( ${slot(4)} ${slot(5)} ${slot(6)} ( ${slot(7)} ) )</span></div>
+        ${Object.values(keys).map(list=>`<div class="actions">${list.map(k=>`<button draggable="true" data-key="${k}">${data[k]||k}</button>`).join("")}</div>`).join("")}
+        <hr><div class="actions"><button id="undo">復原</button><button id="clear">清空</button>
+        <button class="btn-primary" id="btn-calc-stat">確認公式</button></div>`);
+      const body=el("modal-body");
+      let selected=-1;
+      function sync(){
+        body.querySelectorAll("[data-dist]").forEach(b=>b.setAttribute("aria-pressed",d.dist===b.dataset.dist));
+        body.querySelectorAll("[data-slot]").forEach((b,i)=>{
+          const key=d.slots[i];
+          b.textContent=data[key]?.split(" ")[0] || key || ({data:"□",op:"◇",unary:"△"})[types[i]];
+          b.setAttribute("aria-pressed",i===selected);
+          b.setAttribute("aria-label",`${types[i]==="data"?"資料":"運算"}槽 ${key?data[key]||key:"空白"}`);
+        });
+        el("undo").disabled=!state.undo.length;
       }
-
-      const chips = [
-        { key: "xbar", label: `x̄ = ${q.xbar}` },
-        { key: "mu0", label: `μ₀ = ${q.mu0}` },
-        { key: sdKey, label: sdLabel },
-        { key: "n", label: `n = ${q.n}` }
-      ];
-
-      const bodyHtml = `
-        <p style="margin-top:0;">步驟 1：選擇正確的檢定統計量分布：</p>
-        <div class="tail-selector" id="s3-dist-btns">
-          <button type="button" class="btn ${state.calcDist === "z" ? "btn-gold" : ""}" data-dist="z">Z 檢定（已知 σ）</button>
-          <button type="button" class="btn ${state.calcDist === "t" ? "btn-gold" : ""}" data-dist="t">t 檢定（未知 σ，用 s）</button>
-        </div>
-        <p style="margin:10px 0 6px;">步驟 2：拖曳或點擊線索籌碼填入公式槽位（點擊已填槽位可退回）：</p>
-        <div class="chips-tray" id="s3-chips">
-          ${chips.map(c => `<button type="button" class="chip" draggable="true" data-key="${c.key}">${c.label}</button>`).join("")}
-        </div>
-        <div class="formula-box">
-          <div class="formula-row">
-            <span>(</span>
-            <button type="button" class="slot" data-slot="0">[ 槽位 1 ]</button>
-            <span>−</span>
-            <button type="button" class="slot" data-slot="1">[ 槽位 2 ]</button>
-            <span>)</span>
-          </div>
-          <div class="formula-bar"></div>
-          <div class="formula-row">
-            <span>(</span>
-            <button type="button" class="slot" data-slot="2">[ 槽位 3 ]</button>
-            <span>÷ √(</span>
-            <button type="button" class="slot" data-slot="3">[ 槽位 4 ]</button>
-            <span>))</span>
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" id="btn-calc-stat">開始計算</button>
-          <button type="button" class="btn" id="btn-reset-calc">清空槽位</button>
-        </div>
-      `;
-
-      openModal("🧮 第 3 站：統計量計算器", "組裝檢定統計量公式並計算", bodyHtml);
-
-      const chipMap = Object.fromEntries(chips.map(c => [c.key, c.label]));
-      const syncCalcUI = () => {
-        document.querySelectorAll("#s3-dist-btns button").forEach(b => {
-          b.classList.toggle("btn-gold", b.dataset.dist === state.calcDist);
-        });
-        document.querySelectorAll("#s3-chips .chip").forEach(ch => {
-          const used = state.calcSlots.includes(ch.dataset.key);
-          ch.classList.toggle("is-used", used);
-          ch.classList.toggle("is-active-chip", state.activeChip === ch.dataset.key);
-        });
-        document.querySelectorAll(".slot").forEach(sl => {
-          const idx = Number(sl.dataset.slot);
-          const key = state.calcSlots[idx];
-          sl.classList.toggle("is-filled", Boolean(key));
-          sl.classList.toggle("is-target", state.activeSlotIdx === idx);
-          sl.textContent = key ? chipMap[key] : `[ 槽位 ${idx + 1} ]`;
-        });
-      };
-
-      const placeKeyIntoSlot = (key, slotIdx) => {
-        const prevIdx = state.calcSlots.indexOf(key);
-        if (prevIdx !== -1) state.calcSlots[prevIdx] = null;
-        state.calcSlots[slotIdx] = key;
-        state.activeChip = null;
-        state.activeSlotIdx = null;
-        syncCalcUI();
-      };
-
-      document.querySelectorAll("#s3-dist-btns button").forEach(b => {
-        b.onclick = () => {
-          state.calcDist = b.dataset.dist;
-          syncCalcUI();
+      function save(){state.undo.push({dist:d.dist,slots:d.slots.slice()});}
+      function place(k,i){
+        if(!d.dist) return showFeedback("info","請先選擇分布");
+        if(i<0 || !keys[types[i]].includes(k)) return showFeedback("info","請選擇相符的槽位類型");
+        el("modal-feedback").className="feedback-box";
+        save();
+        d.slots[i]=k;
+        selected=-1;
+        sync();
+      }
+      body.querySelectorAll("[data-dist]").forEach(b=>b.onclick=()=>{save();d.dist=b.dataset.dist;sync();});
+      body.querySelectorAll("[data-slot]").forEach((b,i)=>{
+        b.ondragover=e=>e.preventDefault();
+        b.ondrop=e=>{e.preventDefault();place(e.dataTransfer.getData("text/plain"),i);};
+        b.onclick=()=>{
+          if(d.slots[i]){save();d.slots[i]=null;selected=-1;}
+          else selected=selected===i?-1:i;
+          sync();
         };
       });
-
-      document.querySelectorAll("#s3-chips .chip").forEach(ch => {
-        ch.addEventListener("dragstart", e => {
-          e.dataTransfer.setData("text/plain", ch.dataset.key);
-        });
-        ch.addEventListener("click", () => {
-          const key = ch.dataset.key;
-          if (state.activeSlotIdx !== null) {
-            placeKeyIntoSlot(key, state.activeSlotIdx);
-            return;
-          }
-          // Auto-fill next empty slot if clicked directly
-          const emptyIdx = state.calcSlots.indexOf(null);
-          if (emptyIdx !== -1 && !state.calcSlots.includes(key)) {
-            placeKeyIntoSlot(key, emptyIdx);
-          } else {
-            state.activeChip = state.activeChip === key ? null : key;
-            syncCalcUI();
-          }
-        });
+      body.querySelectorAll("[data-key]").forEach(b=>{
+        const k=b.dataset.key;
+        b.ondragstart=e=>e.dataTransfer.setData("text/plain",k);
+        b.onclick=()=>place(k,selected>=0?selected:types.findIndex((t,i)=>!d.slots[i]&&keys[t].includes(k)));
       });
-
-      document.querySelectorAll(".slot").forEach(sl => {
-        const idx = Number(sl.dataset.slot);
-        sl.addEventListener("dragover", e => e.preventDefault());
-        sl.addEventListener("drop", e => {
-          e.preventDefault();
-          const key = e.dataTransfer.getData("text/plain");
-          if (key && chipMap[key]) placeKeyIntoSlot(key, idx);
-        });
-        sl.addEventListener("click", () => {
-          if (state.activeChip) {
-            placeKeyIntoSlot(state.activeChip, idx);
-          } else if (state.calcSlots[idx] !== null) {
-            state.calcSlots[idx] = null;
-            syncCalcUI();
-          } else {
-            state.activeSlotIdx = state.activeSlotIdx === idx ? null : idx;
-            syncCalcUI();
-          }
-        });
-      });
-
-      document.getElementById("btn-reset-calc").onclick = () => {
-        state.calcSlots = [null, null, null, null];
-        state.activeChip = null;
-        state.activeSlotIdx = null;
-        syncCalcUI();
+      el("clear").onclick=()=>{save();d.dist=null;d.slots.fill(null);selected=-1;sync();};
+      el("undo").onclick=()=>{Object.assign(d,state.undo.pop());selected=-1;sync();};
+      el("btn-calc-stat").onclick=()=>{
+        if(!d.dist||d.slots.includes(null)) return showFeedback("info","分布或槽位尚未填完");
+        if(!formulaOK(q,d)) return wrongAnswer();
+        state.clues.statRevealed=true;
+        state.clues.testChosen=d.dist;
+        completeStation(statText(q));
       };
+      sync();
+    }
 
-      document.getElementById("btn-calc-stat").onclick = () => {
-        const expectedSlots = ["xbar", "mu0", sdKey, "n"];
-        if (!state.calcDist) {
-          showFeedback("info", "請先選擇檢定分布（Z 檢定或 t 檢定）。");
-          return;
-        }
-        if (state.calcSlots.some(s => s === null)) {
-          showFeedback("info", "請將 4 個公式槽位全部填入對應線索後再開始計算。");
-          return;
-        }
+    function lookupOK(q,r,c){
+      if(q.test==="t") return r+1===q.df && TABLES.columns[c]===q.cumulative;
+      const diff=v=>Math.abs(Math.round(v*10000)-Math.round(q.cumulative*10000));
+      return diff(TABLES.z[r][c])===Math.min(...TABLES.z.flat().map(diff));
+    }
 
-        const distOk = state.calcDist === q.test;
-        const slotsOk = expectedSlots.every((k, i) => state.calcSlots[i] === k);
-        if (distOk && slotsOk) {
-          state.clues.testChosen = q.test;
-          state.clues.statRevealed = true;
-          state.currentStep = 4;
-          addLog(`第 3 站完成：${q.test} = ${q.stat.toFixed(4)}。`, "good");
+    function openStation4(){
+      const q=state.question, z=state.clues.testChosen==="z", rows=TABLES[q.test];
+      const columns=z?rows[0].map((_,i)=>(i/100).toFixed(2)):TABLES.columns.map(x=>x.toFixed(Math.max(2,String(x).length-2)));
+      const label=r=>z?(r/10).toFixed(1):r+1;
+      const cell=(r,c)=>rows[r][c].toFixed(z?4:3);
+      openModal("臨界值表 · "+(z?"Z":"t"),"選取儲存格後再確認，可用方向鍵移動。",`
+        <div class="facts">${escapeHtml(hypotheses(q))} ｜ α = ${q.alpha} ｜ ${escapeHtml(statText(q))}</div>
+        <div class="actions">${z?`<strong>P(Z &lt; z)</strong><svg id="mini" viewBox="0 0 200 64" width="170" role="img" aria-label="左累積面積"></svg>`:
+        `<strong>單尾累積機率 c = P(T ≤ t)</strong><input id="df" type="number" min="1" max="199" placeholder="df" aria-label="搜尋 df"><button id="find">定位</button>`}
+        <output id="picked">尚未選取</output></div>
+        <div class="scroll"><table class="lookup ${z?"z":"t"}"><thead><tr><th>${z?"z":"df"}</th>${columns.map(v=>`<th>${v}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map((row,r)=>`<tr><th>${label(r)}</th>${row.map((_,c)=>`<td><button tabindex="${r+c===0?0:-1}" data-row="${r}" data-col="${c}" aria-label="${label(r)} 列，${columns[c]} 欄，${cell(r,c)}">${cell(r,c)}</button></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+        <div class="actions"><button class="btn-primary" id="confirm-table">確認查表</button></div>`);
+      const table=document.querySelector(".lookup");
+      function mini(x){
+        const pts=Array.from({length:201},(_,i)=>`${i},${58-52*Math.exp(-.5*((i-100)/24)**2)}`);
+        const end=Math.round(100+24*x);
+        el("mini").innerHTML=(x==null?"":`<polygon points="0,58 ${pts.slice(0,end+1).join(" ")} ${end},58" fill="#78c9fa"/><path d="M${end} 3V58" stroke="orange"/><text x="${end+3}" y="13" fill="white">z</text>`)+`<polyline points="${pts.join(" ")}" fill="none" stroke="#96dcff" stroke-width="2"/><path d="M0 58H200" stroke="white"/>`;
+      }
+      function at(r,c){return table.rows[r+1]?.cells[c+1]?.querySelector("button");}
+      function choose(r,c){
+        const b=at(r,c);
+        if(!b)return;
+        table.querySelectorAll(".picked").forEach(n=>n.classList.remove("picked"));
+        table.querySelector('[tabindex="0"]').tabIndex=-1;
+        b.tabIndex=0;
+        for(const n of [b,table.rows[0].cells[c+1],table.rows[r+1].cells[0]]) n.classList.add("picked");
+        const k=z?((r*10+c)/100).toFixed(2):cell(r,c);
+        el("modal-feedback").className="feedback-box";
+        state.pick={r,c,k};
+        el("picked").textContent=z?`累積 ${cell(r,c)} ｜ z = ${k}`:`df ${r+1} ｜ c ${columns[c]} ｜ t = ${k}`;
+        if(z)mini(+k);
+      }
+      if(z)mini(null);
+      else {
+        el("find").onclick=()=>{
+          const r=Number(el("df").value)-1;
+          if(!Number.isInteger(r)||r<0||r>=199)return showFeedback("info","df 範圍為 1–199");
+          at(r,0).scrollIntoView({block:"center",inline:"nearest"});
+          at(r,0).focus({preventScroll:true});
+        };
+        el("df").onkeydown=e=>{if(e.key==="Enter")el("find").click();};
+      }
+      table.onclick=e=>{const b=e.target.closest("button");if(b)choose(+b.dataset.row,+b.dataset.col);};
+      table.onkeydown=e=>{
+        const dir={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowRight:[0,1],ArrowLeft:[0,-1]}[e.key];
+        if(!dir)return;
+        e.preventDefault();
+        const b=at(+e.target.dataset.row+dir[0],+e.target.dataset.col+dir[1]);
+        if(b){b.focus();b.scrollIntoView({block:"nearest",inline:"nearest"});}
+      };
+      if(state.pick)choose(state.pick.r,state.pick.c);
+      el("confirm-table").onclick=()=>{
+        if(!state.pick)return showFeedback("info","請先選取儲存格");
+        const {r,c,k}=state.pick;
+        if(!lookupOK(q,r,c))return wrongAnswer();
+        state.clues.lookup=`查表 k ≈ ${k} ｜ R 臨界值大小 ${fmt(Math.abs(q.crit))}`;
+        completeStation(state.clues.lookup);
+      };
+    }
+
+    function markerOK(x,target){
+      return Math.sign(x)===Math.sign(target) && Math.abs(x-target)<=.020000000001;
+    }
+
+    function openStation5(){
+      if(state.currentStep!==5 || state.gameStatus!=="playing")return;
+      const q=state.question,d=state.court,phase=d.phase;
+      const {x_min:lo,x_max:hi,points}=q.pdf_curve;
+      const X=x=>36+(x-lo)*608/(hi-lo);
+      const height=Math.max(...points.map(p=>p.y));
+      const curve=points.map(p=>`${X(p.x)},${204-172*p.y/height}`).join(" ");
+      const names=["建立拒絕域","標出本題統計量","作出裁決"];
+      openModal("裁決庭 · "+names[phase],phase===2?"依圖中標記作出裁決。":"拖曳圖表或輸入座標，方向鍵微調 ±0.01。",`
+        <div class="facts">${escapeHtml(hypotheses(q))} ｜ α = ${q.alpha}<br>${escapeHtml(statText(q))}<br>${state.clues.lookup}</div>
+        ${phase===0?`<div class="actions">${["lt","gt","ne"].map((k,i)=>`<button data-tail="${k}">${["左尾","右尾","雙尾"][i]}</button>`).join("")}</div>`:""}
+        <svg id="court" viewBox="0 0 680 240" aria-label="分布曲線與標記" role="img">
+        <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="7" height="7" fill="#a83535"/><path d="M0 0V7" stroke="#ffaaaa" stroke-width="3"/></pattern>
+        <clipPath id="density"><polygon points="36,204 ${curve} 644,204"/></clipPath></defs>
+        <g id="marks"></g><polyline points="${curve}" fill="none" stroke="#f8ebce" stroke-width="2"/>
+        <path d="M36 204H644" stroke="#bcae96"/>
+        ${Array.from({length:hi-lo+1},(_,i)=>`<text x="${X(lo+i)}" y="226" text-anchor="middle" fill="#e9d4b2">${lo+i}</text>`).join("")}</svg>
+        <div id="values"></div>
+        <div class="actions">${phase<2?`<button id="minus">−</button><input type="number" step="any" min="${lo}" max="${hi}" id="coord" aria-label="橫軸座標" placeholder="座標"><button id="plus">＋</button><button id="mark" class="btn-primary">確認${phase?"統計量":"拒絕域"}</button>`:
+        `<button id="reject">拒絕 H₀</button><button id="keep">不拒絕 H₀</button>`}</div>`);
+      function draw(){
+        const a=d.boundary,b=d.stat;
+        const cuts=phase?q.crit_cutoffs:a===null?[]:d.tail==="ne"?[-Math.abs(a),Math.abs(a)]:[a];
+        const line=(x,color)=>`<path d="M${X(x)} 12V204" stroke="${color}" stroke-width="3"/>`;
+        el("marks").innerHTML=cuts.map((x,i)=>{
+          const left=d.tail==="lt" || (d.tail==="ne"&&i===0);
+          return (d.tail?`<rect x="${left?36:X(x)}" width="${left?X(x)-36:644-X(x)}" height="204" fill="url(#hatch)" clip-path="url(#density)"/>`:"")+line(x,"#ff8079");
+        }).join("")+(b===null?"":line(b,"#59beff"));
+        el("values").innerHTML=`<span style="color:#ff9a91">界線 ${cuts.map(fmt).join("、")||"—"}</span>　<span style="color:#75cfff">觀察值 ${b===null?"—":fmt(b)}</span>`;
+        document.querySelectorAll("[data-tail]").forEach(btn=>btn.setAttribute("aria-pressed",btn.dataset.tail===d.tail));
+      }
+      function fail(){
+        if(applyDamage(10,"答案錯誤"))openGameOverModal();
+        else showFeedback("error","答案錯誤，扣 10 HP");
+      }
+      draw();
+      if(phase===2){
+        for(const decision of ["reject","keep"])el(decision).onclick=()=>{
+          if(decision!==q.decision)return fail();
+          state.currentStep=6;
+          state.gameStatus="victory";
+          state.clues.decisionChosen=decision;
           renderAll();
-          showFeedback("ok", `✓ 計算正確！檢定統計量 <strong>${q.test} = ${q.stat.toFixed(4)}</strong>（標準誤 SE = ${q.se.toFixed(4)}${q.test === "t" ? `, df = ${q.df}` : ""}）。<br/>請前往 <strong>第 4 站：📊 P值對照表</strong>。`);
-          document.getElementById("btn-calc-stat").disabled = true;
-          const nextBtn = document.createElement("button");
-          nextBtn.type = "button";
-          nextBtn.className = "btn btn-teal";
-          nextBtn.textContent = "繼續探索第 4 站";
-          nextBtn.onclick = closeModal;
-          document.getElementById("btn-calc-stat").parentElement.appendChild(nextBtn);
-        } else {
-          let hint = "";
-          if (!distOk) {
-            hint = q.test === "z"
-              ? "本題已知母體標準差 σ，應選 Z 檢定。"
-              : "本題母體標準差 σ 未知、僅有樣本標準差 s，應選 t 檢定。";
-          } else if (state.calcSlots[0] !== "xbar" || state.calcSlots[1] !== "mu0") {
-            hint = "分子應為「樣本平均數 x̄ − 基準值 μ₀」，請檢查槽位 1 與槽位 2 的順序。";
-          } else {
-            hint = "分母為標準誤 SE = 標準差 ÷ √n，槽位 3 為標準差、槽位 4 為樣本數 n。";
-          }
-          const died = applyDamage(20, `第 3 站統計量計算器設定錯誤`);
-          showFeedback("error", `✗ 公式或分布不正確（HP -20）！<br/>診斷提示：${hint}`);
-          if (died) {
-            closeModal();
-            openGameOverModal();
-          }
-        }
-      };
-
-      syncCalcUI();
-    }
-
-    function openStation4(reviewMode) {
-      const q = state.question;
-      const lt = q.lookup_table;
-
-      if (reviewMode) {
-        openModal(
-          "📊 第 4 站：P值對照表",
-          "已解鎖回顧模式",
-          `<div class="summary-box">
-             <div><strong>查表類型：</strong>${lt.type.toUpperCase()} 分布表${lt.type === "t" ? `（df = ${lt.df}）` : ""}</div>
-             <div><strong>對應檢定：</strong>${lt.two_tailed ? "雙尾檢定 (×2)" : "單尾直讀 (×1)"}</div>
-             <div><strong>精確 p 值：</strong><span style="color:var(--teal);font-weight:700;">${q.p.toFixed(6)}</span></div>
-           </div>
-           <button type="button" class="btn btn-primary" id="s4-close-btn">關閉回顧</button>`
-        );
-        document.getElementById("s4-close-btn").onclick = closeModal;
+          openVictoryModal();
+        };
         return;
       }
-
-      if (lt.type === "z") {
-        state.zTailMode = null;
-        state.zPickedCell = null;
-
-        const headerCols = lt.col_labels.map(c => `<th>${escapeHtml(c)}</th>`).join("");
-        const rowsHtml = lt.row_labels.map((rl, rIdx) => {
-          const cells = lt.upper_tail_matrix[rIdx].map((val, cIdx) => `
-            <td>
-              <button type="button" class="tbl-cell-btn" data-r="${rIdx}" data-c="${cIdx}" data-val="${val}">
-                ${Number(val).toFixed(4)}
-              </button>
-            </td>
-          `).join("");
-          return `<tr><th>${escapeHtml(rl)}</th>${cells}</tr>`;
-        }).join("");
-
-        const bodyHtml = `
-          <div class="scenario-banner">
-            <strong>已知條件：</strong>|z| ≈ <code>${Number(lt.z_abs_rounded).toFixed(2)}</code>，對立假設為 <strong>${h1Label(q.h1)}</strong>。<br/>
-            表格數值為右尾面積 <code>P(Z ≥ |z|)</code>（上尾機率）。請先選擇「單尾直讀」或「雙尾 ×2」，並點選對應的儲存格後按確認。
-          </div>
-          <div class="tail-selector" id="z-tail-selector">
-            <button type="button" class="btn" data-tail="one">單尾直讀（p = 表值）</button>
-            <button type="button" class="btn" data-tail="two">雙尾 ×2（p = 表值 × 2）</button>
-          </div>
-          <div class="clue-item" id="z-preview-box">
-            <span class="clue-k">目前選取</span>
-            <span class="clue-v" id="z-preview-text">尚未選取儲存格</span>
-          </div>
-          <div class="table-scroll">
-            <table class="lookup-tbl" id="z-lookup-table">
-              <thead><tr><th>z</th>${headerCols}</tr></thead>
-              <tbody>${rowsHtml}</tbody>
-            </table>
-          </div>
-          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="btn-confirm-z">確認對照 P 值</button>
-          </div>
-        `;
-
-        openModal("📊 第 4 站：Z 檢定 P 值對照表", "請選擇尾數乘數並點選對應的 |z| 儲存格", bodyHtml);
-
-        const updatePreview = () => {
-          const el = document.getElementById("z-preview-text");
-          if (!state.zPickedCell) {
-            el.textContent = "尚未選取儲存格";
-            return;
-          }
-          const { r, c, val } = state.zPickedCell;
-          const zStr = `${lt.row_labels[r]} + ${lt.col_labels[c]}`;
-          const mult = state.zTailMode === "two" ? 2 : 1;
-          const tailNote = state.zTailMode === "two" ? "雙尾 ×2" : state.zTailMode === "one" ? "單尾直讀" : "未選單/雙尾";
-          el.textContent = `|z|=${zStr}，表值=${Number(val).toFixed(4)}，${tailNote}${state.zTailMode ? ` → p ≈ ${(val * mult).toFixed(4)}` : ""}`;
-        };
-
-        document.querySelectorAll("#z-tail-selector button").forEach(btn => {
-          btn.onclick = () => {
-            state.zTailMode = btn.dataset.tail;
-            document.querySelectorAll("#z-tail-selector button").forEach(b => {
-              b.classList.toggle("btn-gold", b.dataset.tail === state.zTailMode);
-            });
-            updatePreview();
-          };
-        });
-
-        document.getElementById("z-lookup-table").addEventListener("click", e => {
-          const btn = e.target.closest(".tbl-cell-btn");
-          if (!btn) return;
-          document.querySelectorAll("#z-lookup-table .tbl-cell-btn.is-picked").forEach(x => x.classList.remove("is-picked"));
-          btn.classList.add("is-picked");
-          state.zPickedCell = {
-            r: Number(btn.dataset.r),
-            c: Number(btn.dataset.c),
-            val: Number(btn.dataset.val)
-          };
-          updatePreview();
-        });
-
-        document.getElementById("btn-confirm-z").onclick = () => {
-          if (!state.zTailMode) {
-            showFeedback("info", "請先選擇「單尾直讀」或「雙尾 ×2」。");
-            return;
-          }
-          if (!state.zPickedCell) {
-            showFeedback("info", "請先在對照表中點選對應 |z| 的儲存格。");
-            return;
-          }
-          const expectedTail = lt.two_tailed ? "two" : "one";
-          const cellOk = state.zPickedCell.r === lt.target_row_idx && state.zPickedCell.c === lt.target_col_idx;
-          const tailOk = state.zTailMode === expectedTail;
-
-          if (cellOk && tailOk) {
-            state.clues.pRevealed = true;
-            state.currentStep = 5;
-            addLog(`第 4 站完成：查表得 p ≈ ${Number(lt.target_p).toFixed(4)}（精確 p = ${q.p.toFixed(4)}）。`, "good");
-            renderAll();
-            showFeedback("ok", `✓ 查表正確！對照 p 值為 <strong>${Number(lt.target_p).toFixed(4)}</strong>（R 精確值 ${q.p.toFixed(6)}）。<br/>請前往最終站 <strong>第 5 站：🏛️ 裁決庭</strong>！`);
-            document.getElementById("btn-confirm-z").disabled = true;
-            const nextBtn = document.createElement("button");
-            nextBtn.type = "button";
-            nextBtn.className = "btn btn-teal";
-            nextBtn.textContent = "繼續前往第 5 站";
-            nextBtn.onclick = closeModal;
-            document.getElementById("btn-confirm-z").parentElement.appendChild(nextBtn);
-          } else {
-            const hint = !tailOk
-              ? `對立假設 H₁ 為 ${h1Label(q.h1)}，應選擇「${lt.two_tailed ? "雙尾 ×2" : "單尾直讀"}」。`
-              : `|z| ≈ ${Number(lt.z_abs_rounded).toFixed(2)}，請核對列標籤「${lt.row_labels[lt.target_row_idx]}」與欄標籤「${lt.col_labels[lt.target_col_idx]}」。`;
-            const died = applyDamage(20, "第 4 站 Z 查表錯誤");
-            showFeedback("error", `✗ 查表或尾數設定錯誤（HP -20）！<br/>提示：${hint}`);
-            if (died) {
-              closeModal();
-              openGameOverModal();
-            }
-          }
-        };
-      } else {
-        // Student-t table
-        const rowsHtml = lt.rows.map((row, idx) => `
-          <tr>
-            <th>${Number(row.t_abs).toFixed(2)}</th>
-            <td>
-              <button type="button" class="tbl-cell-btn" data-row-idx="${idx}" data-tail="one">
-                ${Number(row.p_one_tail).toFixed(4)}
-              </button>
-            </td>
-            <td>
-              <button type="button" class="tbl-cell-btn" data-row-idx="${idx}" data-tail="two">
-                ${Number(row.p_two_tail).toFixed(4)}
-              </button>
-            </td>
-          </tr>
-        `).join("");
-
-        const bodyHtml = `
-          <div class="scenario-banner">
-            <strong>已知條件：</strong>自由度 <code>df = ${lt.df}</code>，檢定統計量 <code>|t| ≈ ${Number(lt.t_abs_rounded).toFixed(2)}</code>，對立假設為 <strong>${h1Label(q.h1)}</strong>。<br/>
-            請在下表中直接點擊對應 <code>|t|</code> 與單／雙尾欄位的 p 值儲存格。
-          </div>
-          <div class="table-scroll">
-            <table class="lookup-tbl" id="t-lookup-table">
-              <thead>
-                <tr>
-                  <th>|t| (df=${lt.df})</th>
-                  <th>單尾 p 值 (p_one_tail)</th>
-                  <th>雙尾 p 值 (p_two_tail)</th>
-                </tr>
-              </thead>
-              <tbody>${rowsHtml}</tbody>
-            </table>
-          </div>
-        `;
-
-        openModal(`📊 第 4 站：t 檢定 P 值對照表（df = ${lt.df}）`, "點選符合 |t| 與檢定方向的 p 值儲存格", bodyHtml);
-
-        document.getElementById("t-lookup-table").addEventListener("click", e => {
-          const btn = e.target.closest(".tbl-cell-btn");
-          if (!btn || btn.disabled) return;
-          const rowIdx = Number(btn.dataset.rowIdx);
-          const tail = btn.dataset.tail;
-          const row = lt.rows[rowIdx];
-          const expectedTail = lt.two_tailed ? "two" : "one";
-
-          if (row.is_target && tail === expectedTail) {
-            document.querySelectorAll("#t-lookup-table .tbl-cell-btn").forEach(b => { b.disabled = true; });
-            btn.classList.add("is-picked");
-            state.clues.pRevealed = true;
-            state.currentStep = 5;
-            addLog(`第 4 站完成：查 t 表得 p = ${q.p.toFixed(4)}。`, "good");
-            renderAll();
-            showFeedback("ok", `✓ 查表正確！p 值為 <strong>${Number(lt.target_p).toFixed(4)}</strong>（R 精確值 ${q.p.toFixed(6)}）。<br/>請前往最終站 <strong>第 5 站：🏛️ 裁決庭</strong>！`);
-            const nextWrap = document.createElement("div");
-            nextWrap.style.marginTop = "12px";
-            nextWrap.innerHTML = `<button type="button" class="btn btn-teal" id="s4-t-next">繼續前往第 5 站</button>`;
-            document.getElementById("modal-body").appendChild(nextWrap);
-            document.getElementById("s4-t-next").onclick = closeModal;
-          } else {
-            const hint = !row.is_target
-              ? `請找出最接近 |t| ≈ ${Number(lt.t_abs_rounded).toFixed(2)} 的那一列。`
-              : `對立假設 H₁ 為 ${h1Label(q.h1)}，應點選「${lt.two_tailed ? "雙尾 p 值" : "單尾 p 值"}」欄位。`;
-            const died = applyDamage(20, "第 4 站 t 查表錯誤");
-            showFeedback("error", `✗ 選取錯誤（HP -20）！<br/>提示：${hint}`);
-            if (died) {
-              closeModal();
-              openGameOverModal();
-            }
-          }
-        });
+      const key=phase?"stat":"boundary",input=el("coord"),svg=el("court");
+      input.value=d[key]??"";
+      document.querySelectorAll("[data-tail]").forEach(btn=>btn.onclick=()=>{d.tail=btn.dataset.tail;draw();});
+      input.oninput=()=>{el("modal-feedback").className="feedback-box";d[key]=input.value!==""&&input.validity.valid?input.valueAsNumber:null;draw();};
+      function set(x){input.value=Number(Math.min(hi,Math.max(lo,x)).toFixed(10));input.oninput();}
+      el("minus").onclick=()=>set((d[key]??0)-.01);
+      el("plus").onclick=()=>set((d[key]??0)+.01);
+      input.onkeydown=e=>{
+        if(e.key.startsWith("Arrow")){e.preventDefault();set((d[key]??0)+(["ArrowUp","ArrowRight"].includes(e.key)?.01:-.01));}
+      };
+      function drag(e){
+        const x=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;
+        set(Math.round((lo+(x-36)*(hi-lo)/608)*100)/100);
       }
+      svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);drag(e);};
+      svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))drag(e);};
+      el("mark").onclick=()=>{
+        if(d[key]===null||(!phase&&!d.tail))return showFeedback("info","尚未完成選擇或座標超出圖軸");
+        const target=phase?q.stat:q.crit;
+        const x=!phase&&d.tail==="ne"?Math.abs(d[key]):d[key];
+        if((!phase&&d.tail!==q.h1)||!markerOK(x,target))return fail();
+        d[key]=target;
+        d.phase++;
+        openStation5();
+      };
     }
 
-    /* ================= Station 5: Interactive SVG PDF Court ================= */
-    function openStation5() {
-      const q = state.question;
-      const pdf = q.pdf_curve;
-      const xMin = Number(pdf.x_min);
-      const xMax = Number(pdf.x_max);
-      const pts = pdf.points;
-      const yMax = Math.max(...pts.map(p => p.y)) * 1.15;
-
-      const W = 640;
-      const H = 260;
-      const padL = 44;
-      const padR = 24;
-      const padT = 26;
-      const padB = 42;
-      const plotW = W - padL - padR;
-      const plotH = H - padT - padB;
-
-      const toX = x => padL + ((x - xMin) / (xMax - xMin)) * plotW;
-      const toY = y => padT + plotH - (y / yMax) * plotH;
-      const fromSvgX = svgX => {
-        const clamped = Math.max(padL, Math.min(W - padR, svgX));
-        return xMin + ((clamped - padL) / plotW) * (xMax - xMin);
-      };
-
-      const yAt = x => {
-        if (x <= pts[0].x) return pts[0].y;
-        if (x >= pts[pts.length - 1].x) return pts[pts.length - 1].y;
-        for (let i = 0; i < pts.length - 1; i++) {
-          const p1 = pts[i];
-          const p2 = pts[i + 1];
-          if (x >= p1.x && x <= p2.x) {
-            const t = (x - p1.x) / (p2.x - p1.x || 1);
-            return p1.y + t * (p2.y - p1.y);
-          }
-        }
-        return 0;
-      };
-
-      const buildAreaPath = (a, b) => {
-        const lo = Math.max(xMin, a);
-        const hi = Math.min(xMax, b);
-        if (hi <= lo) return "";
-        const inner = pts.filter(p => p.x > lo && p.x < hi);
-        const seg = [{ x: lo, y: yAt(lo) }, ...inner, { x: hi, y: yAt(hi) }];
-        let d = `M ${toX(lo).toFixed(2)} ${toY(0).toFixed(2)} `;
-        for (const p of seg) {
-          d += `L ${toX(p.x).toFixed(2)} ${toY(p.y).toFixed(2)} `;
-        }
-        d += `L ${toX(hi).toFixed(2)} ${toY(0).toFixed(2)} Z`;
-        return d;
-      };
-
-      const curvePath = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${toX(p.x).toFixed(2)} ${toY(p.y).toFixed(2)}`).join(" ");
-
-      // Rejection regions from pdf.crit_cutoffs
-      const cutoffs = (pdf.crit_cutoffs || []).map(Number).sort((a, b) => a - b);
-      let rejectPaths = "";
-      let critMarkers = "";
-      if (q.h1 === "lt") {
-        const c = cutoffs[0];
-        rejectPaths += `<path d="${buildAreaPath(xMin, c)}" fill="url(#pat-reject)" stroke="#fb7185" stroke-width="1" />`;
-        critMarkers += `<line x1="${toX(c)}" y1="${padT}" x2="${toX(c)}" y2="${padT + plotH}" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,4" />
-          <text x="${toX(c)}" y="${padT - 6}" fill="#fda4af" font-size="11" text-anchor="middle">臨界值 ${c.toFixed(2)}</text>`;
-      } else if (q.h1 === "gt") {
-        const c = cutoffs[cutoffs.length - 1];
-        rejectPaths += `<path d="${buildAreaPath(c, xMax)}" fill="url(#pat-reject)" stroke="#fb7185" stroke-width="1" />`;
-        critMarkers += `<line x1="${toX(c)}" y1="${padT}" x2="${toX(c)}" y2="${padT + plotH}" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,4" />
-          <text x="${toX(c)}" y="${padT - 6}" fill="#fda4af" font-size="11" text-anchor="middle">臨界值 ${c.toFixed(2)}</text>`;
-      } else {
-        const cNeg = cutoffs.length >= 2 ? cutoffs[0] : -Math.abs(cutoffs[0]);
-        const cPos = cutoffs.length >= 2 ? cutoffs[1] : Math.abs(cutoffs[0]);
-        rejectPaths += `<path d="${buildAreaPath(xMin, cNeg)}" fill="url(#pat-reject)" stroke="#fb7185" stroke-width="1" />`;
-        rejectPaths += `<path d="${buildAreaPath(cPos, xMax)}" fill="url(#pat-reject)" stroke="#fb7185" stroke-width="1" />`;
-        critMarkers += `
-          <line x1="${toX(cNeg)}" y1="${padT}" x2="${toX(cNeg)}" y2="${padT + plotH}" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,4" />
-          <text x="${toX(cNeg)}" y="${padT - 6}" fill="#fda4af" font-size="11" text-anchor="middle">${cNeg.toFixed(2)}</text>
-          <line x1="${toX(cPos)}" y1="${padT}" x2="${toX(cPos)}" y2="${padT + plotH}" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,4" />
-          <text x="${toX(cPos)}" y="${padT - 6}" fill="#fda4af" font-size="11" text-anchor="middle">+${cPos.toFixed(2)}</text>
-        `;
-      }
-
-      const ticks = [];
-      for (let tx = Math.ceil(xMin); tx <= Math.floor(xMax); tx++) {
-        ticks.push(`<line x1="${toX(tx)}" y1="${padT + plotH}" x2="${toX(tx)}" y2="${padT + plotH + 5}" stroke="#64748b" />
-          <text x="${toX(tx)}" y="${padT + plotH + 18}" fill="#94a3b8" font-size="11" text-anchor="middle">${tx}</text>`);
-      }
-
-      let currentX = 0;
-      const bodyHtml = `
-        <div class="scenario-banner">
-          <strong>目標任務：</strong>請在機率密度分布圖（${q.test.toUpperCase()} 分布${q.test === "t" ? `, df=${q.df}` : ""}）上拖曳橫軸統計量標記至 <code>${q.test} ≈ ${q.stat.toFixed(2)}</code>（對立假設：<strong>${h1Label(q.h1)}</strong>），觀察動態 p 值陰影面積與紅色斜線拒絕域（α = ${q.alpha}），最後做出最終裁決！
-        </div>
-        <div class="svg-court-wrap">
-          <svg class="pdf-svg" id="pdf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="機率密度分布圖與拒絕域">
-            <defs>
-              <pattern id="pat-reject" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <rect width="8" height="8" fill="rgba(251, 113, 133, 0.20)" />
-                <line x1="0" y1="0" x2="0" y2="8" stroke="#fb7185" stroke-width="2.5" />
-              </pattern>
-              <pattern id="pat-pval" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-                <rect width="7" height="7" fill="rgba(56, 189, 248, 0.25)" />
-                <circle cx="3.5" cy="3.5" r="1.4" fill="#38bdf8" />
-              </pattern>
-            </defs>
-            <g id="pdf-pval-layer"></g>
-            <g>${rejectPaths}</g>
-            <path d="${curvePath}" fill="none" stroke="#e2e8f0" stroke-width="2.5" />
-            <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1.5" />
-            ${ticks.join("")}
-            ${critMarkers}
-            <g id="pdf-marker-layer"></g>
-          </svg>
-          <div class="legend" style="margin-top:6px;">
-            <span class="legend-item"><span style="display:inline-block;width:14px;height:10px;background:repeating-linear-gradient(45deg,#fb7185,#fb7185 2px,transparent 2px,transparent 5px);border:1px solid #fb7185;"></span> 拒絕域 (α = ${q.alpha})</span>
-            <span class="legend-item"><span style="display:inline-block;width:14px;height:10px;background:rgba(56,189,248,0.45);border:1px solid #38bdf8;"></span> 動態 p 值面積</span>
-          </div>
-        </div>
-        <div class="slider-row">
-          <label for="stat-slider" style="font-size:0.86rem;font-weight:700;">調整標記位置：</label>
-          <input type="range" id="stat-slider" min="${xMin}" max="${xMax}" step="0.01" value="0" />
-        </div>
-        <div class="court-readout">
-          <div class="clue-item"><span class="clue-k">目前標記統計量 x</span><span class="clue-v" id="court-x">0.00</span></div>
-          <div class="clue-item"><span class="clue-k">對應 p 值陰影面積</span><span class="clue-v" id="court-p">0.5000</span></div>
-          <div class="clue-item"><span class="clue-k">顯著水準 α / 目標統計量</span><span class="clue-v">α=${q.alpha} / 目標 ${q.stat.toFixed(2)}</span></div>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
-          <button type="button" class="btn btn-danger" id="btn-verdict-reject">🔨 裁決：拒絕 H0</button>
-          <button type="button" class="btn btn-teal" id="btn-verdict-keep">🛡️ 裁決：不拒絕 H0</button>
-        </div>
-      `;
-
-      openModal("🏛️ 第 5 站：裁決庭", "定位統計量於分布圖並做出最終假設裁決", bodyHtml);
-
-      const svg = document.getElementById("pdf-svg");
-      const pvalLayer = document.getElementById("pdf-pval-layer");
-      const markerLayer = document.getElementById("pdf-marker-layer");
-      const slider = document.getElementById("stat-slider");
-
-      const updateMarker = (newX) => {
-        currentX = Math.max(xMin, Math.min(xMax, Number(newX)));
-        slider.value = currentX.toFixed(2);
-        const pMarked = computeTailP(q, currentX);
-
-        let pPaths = "";
-        if (q.h1 === "lt") {
-          pPaths = `<path d="${buildAreaPath(xMin, currentX)}" fill="url(#pat-pval)" />`;
-        } else if (q.h1 === "gt") {
-          pPaths = `<path d="${buildAreaPath(currentX, xMax)}" fill="url(#pat-pval)" />`;
-        } else {
-          const ax = Math.abs(currentX);
-          pPaths = `<path d="${buildAreaPath(xMin, -ax)}" fill="url(#pat-pval)" />
-                    <path d="${buildAreaPath(ax, xMax)}" fill="url(#pat-pval)" />`;
-        }
-        pvalLayer.innerHTML = pPaths;
-
-        const mx = toX(currentX);
-        let markersHtml = `
-          <line x1="${mx}" y1="${padT}" x2="${mx}" y2="${padT + plotH}" stroke="#fbbf24" stroke-width="2.5" />
-          <circle cx="${mx}" cy="${padT + plotH}" r="8" fill="#fbbf24" stroke="#0b1220" stroke-width="2" />
-          <text x="${mx}" y="${padT + 14}" fill="#fbbf24" font-size="11" font-weight="bold" text-anchor="middle">${currentX.toFixed(2)}</text>
-        `;
-        if (q.h1 === "ne" && Math.abs(currentX) > 0.02) {
-          const mxMirror = toX(-currentX);
-          markersHtml += `
-            <line x1="${mxMirror}" y1="${padT}" x2="${mxMirror}" y2="${padT + plotH}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4,3" />
-            <text x="${mxMirror}" y="${padT + 14}" fill="#38bdf8" font-size="11" text-anchor="middle">${(-currentX).toFixed(2)}</text>
-          `;
-        }
-        markerLayer.innerHTML = markersHtml;
-
-        document.getElementById("court-x").textContent = currentX.toFixed(2);
-        document.getElementById("court-p").textContent = pMarked.toFixed(4);
-      };
-
-      updateMarker(0);
-
-      let dragging = false;
-      const pointerToX = (evt) => {
-        const rect = svg.getBoundingClientRect();
-        const svgX = ((evt.clientX - rect.left) / rect.width) * W;
-        return fromSvgX(svgX);
-      };
-
-      svg.addEventListener("pointerdown", evt => {
-        dragging = true;
-        svg.setPointerCapture(evt.pointerId);
-        updateMarker(pointerToX(evt));
-      });
-      svg.addEventListener("pointermove", evt => {
-        if (!dragging) return;
-        updateMarker(pointerToX(evt));
-      });
-      svg.addEventListener("pointerup", () => { dragging = false; });
-      svg.addEventListener("pointercancel", () => { dragging = false; });
-      slider.addEventListener("input", () => updateMarker(Number(slider.value)));
-
-      const submitVerdict = (verdict) => {
-        const pMarked = computeTailP(q, currentX);
-        const dirOk =
-          (q.h1 === "lt" && currentX <= 0) ||
-          (q.h1 === "gt" && currentX >= 0) ||
-          (q.h1 === "ne");
-
-        const xDist = q.h1 === "ne"
-          ? Math.min(Math.abs(currentX - q.stat), Math.abs(Math.abs(currentX) - Math.abs(q.stat)))
-          : Math.abs(currentX - q.stat);
-        const tolOk = Math.abs(pMarked - q.p) <= 0.01 || xDist <= 0.15;
-
-        if (!dirOk || !tolOk) {
-          const died = applyDamage(20, "第 5 站統計量標記位置或方向偏差過大");
-          showFeedback(
-            "error",
-            `✗ 統計量標記尚未到位（HP -20）！請將標記拖曳至 <strong>${q.stat.toFixed(2)}</strong>（誤差需在 ±0.15 或 p 值 ±0.01 內，且方向符合 ${h1Label(q.h1)}）。`
-          );
-          if (died) {
-            closeModal();
-            openGameOverModal();
-          }
-          return;
-        }
-
-        if (verdict !== q.decision) {
-          const died = applyDamage(20, "第 5 站最終裁決（拒絕/不拒絕 H0）錯誤");
-          showFeedback(
-            "error",
-            `✗ 裁決錯誤（HP -20）！請比較 p 值（${q.p.toFixed(4)}）與顯著水準 α（${q.alpha}）：若 p ≤ α 則「拒絕 H0」，若 p > α 則「不拒絕 H0」。`
-          );
-          if (died) {
-            closeModal();
-            openGameOverModal();
-          }
-          return;
-        }
-
-        // Victory!
-        state.clues.markedX = currentX;
-        state.clues.markedP = pMarked;
-        state.clues.decisionChosen = verdict;
-        state.currentStep = 6;
-        state.gameStatus = "victory";
-        addLog(`第 5 站裁決成功！${q.conclusion}`, "good");
-        renderAll();
-        openVictoryModal();
-      };
-
-      document.getElementById("btn-verdict-reject").onclick = () => submitVerdict("reject");
-      document.getElementById("btn-verdict-keep").onclick = () => submitVerdict("keep");
-    }
-
-    /* ================= Victory & Game Over ================= */
     function buildSummaryHtml() {
       const q = state.question;
       const sdText = q.test === "z" ? `σ = ${q.sigma}` : `s = ${q.s}`;
@@ -2396,10 +1870,17 @@
       return `
         <div class="summary-box">
           <ul class="summary-list">
+            <li>${STATION_META.map(s=>s.name).join(" → ")}</li>
+            <li>${escapeHtml(q.claim)}</li>
+            <li>${q.test === "z" ? "已知母體 σ，使用 Z" : "母體 σ 未知，以樣本 s 估計，使用 t"}。SE = ${sdText[0]} / √n = ${q.sigma ?? q.s} / √${q.n} ≈ ${fmt(q.se)}</li>
+            <li>${q.test} = (x̄ − μ₀) / SE = (${q.xbar} − ${q.mu0}) / ${fmt(q.se)} ≈ ${fmt(q.stat)}</li>
+            <li>信心水準 ${Math.round(100*(1-q.alpha))}%，${h1Label(q.h1)}，c = ${q.h1==="ne"?"1 − α/2":"1 − α"} = ${q.cumulative}。查${q.test==="t"?" df = "+q.df+" 的單尾欄":"左累積機率最接近的格子"}，k ≈ ${fmt(Math.abs(q.crit))}。</li>
+            <li>拒絕域：${q.h1==="ne"?"|統計量| > ":q.h1==="lt"?"統計量 < ":"統計量 > "}${fmt(q.crit)}。觀察值 ${fmt(q.stat)} ${q.decision==="reject"?"落入":"未落入"}拒絕域（等於界線不拒絕）。</li>
+            <li>R 交叉檢查：p = ${fmt(q.p)} ${q.decision==="reject"?"&lt;":"≥"} α = ${q.alpha}。證據${q.decision==="reject"?"足以":"不足以"}支持${escapeHtml(q.who)}的${escapeHtml(q.measure)}母體平均數 ${formatH1Symbol(q.h1)} ${q.mu0}。</li>
             <li><strong>情境題目：</strong>${escapeHtml(q.id)} — ${escapeHtml(q.who)}（${escapeHtml(q.measure)}）</li>
             <li><strong>假設對：</strong>H₀: μ ${formatH0Symbol(q.h1)} ${q.mu0} vs H₁: μ ${formatH1Symbol(q.h1)} ${q.mu0}（${h1Label(q.h1)}）</li>
             <li><strong>抽樣資料：</strong>n = ${q.n}, x̄ = ${q.xbar} ${escapeHtml(q.unit)}, ${sdText}, α = ${q.alpha}</li>
-            <li><strong>檢定統計量：</strong>${q.test} = ${q.stat.toFixed(4)}（SE = ${q.se.toFixed(4)}${q.test === "t" ? `, df = ${q.df}` : ""}，臨界值 = ${q.crit.toFixed(4)}）</li>
+            <li><strong>檢定統計量：</strong>${q.test} = ${fmt(q.stat)}（SE = ${q.se.toFixed(4)}${q.test === "t" ? `, df = ${q.df}` : ""}，臨界值 = ${q.crit_cutoffs.map(fmt).join("、")}）</li>
             <li><strong>P 值與結論：</strong>p = ${q.p.toFixed(6)} → <strong>${escapeHtml(q.conclusion)}</strong></li>
             <li><strong>迷宮統計：</strong>種子 ${state.mazeSeed}｜移動 ${state.turns} 步｜剩餘 HP ${state.hp}/${state.maxHp}｜幽魂交手 ${state.ghostHistory.length} 次（答對 ${ghostCorrect} 次）</li>
           </ul>
@@ -2444,7 +1925,7 @@
       const sel = document.getElementById("question-select");
       if (!sel) return;
       sel.innerHTML = QUESTIONS_DATA.map((item, idx) =>
-        `<option value="${idx}" ${idx === state.questionIdx ? "selected" : ""}>${escapeHtml(item.id)} (${item.test.toUpperCase()}/${item.h1})</option>`
+        `<option value="${idx}" ${idx === state.questionIdx ? "selected" : ""}>${escapeHtml(item.id)}</option>`
       ).join("");
     }
 
@@ -2469,9 +1950,7 @@
       document.getElementById("turn-badge").textContent = `步數：${state.turns}`;
       document.getElementById("question-badge").textContent = state.question ? state.question.id : "—";
       document.getElementById("ghosts-badge").textContent = `幽魂剩餘：${state.ghosts.filter(g => g.alive).length}`;
-      document.getElementById("step-badge").textContent = state.currentStep <= 5
-        ? `目標：第 ${state.currentStep} 站`
-        : "全部通關 ✓";
+      document.getElementById("step-badge").textContent = `已完成 ${state.currentStep-1} / 5`;
     }
 
     function renderScenarioBanner() {
@@ -2480,7 +1959,7 @@
       const claim = q.claim || `檢驗 ${q.who} 的「${q.measure}」基準 ${q.mu0} ${q.unit}`;
       document.getElementById("scenario-banner").innerHTML =
         `<strong>傳聞案件 [${escapeHtml(q.id)}]：</strong>${escapeHtml(q.who)} — ${escapeHtml(claim)} ` +
-        `（μ₀ = ${q.mu0} ${escapeHtml(q.unit)}，α = ${q.alpha}，${q.test === "z" ? "已知 σ" : "未知 σ 用 s"}）`;
+        `（μ₀ = ${q.mu0} ${escapeHtml(q.unit)}，α = ${q.alpha}）`;
     }
 
     function renderMaze() {
@@ -2494,8 +1973,8 @@
           const ghost = state.ghosts.find(g => g.alive && g.r === r && g.c === c);
           const adj = isOpen && isAdjacent(state.player.r, state.player.c, r, c);
 
-          const tile = document.createElement(adj ? "button" : "div");
-          if (adj) tile.type = "button";
+          const tile = document.createElement(adj || isPlayer ? "button" : "div");
+          if (adj || isPlayer) tile.type = "button";
           tile.className = "tile";
           tile.dataset.r = String(r);
           tile.dataset.c = String(c);
@@ -2503,7 +1982,7 @@
           if (!isOpen) {
             tile.classList.add("tile-wall");
             tile.setAttribute("aria-label", `牆壁 (${r},${c})`);
-            tile.textContent = "▦";
+            tile.textContent = "";
           } else {
             tile.classList.add("tile-open");
             if (adj) {
@@ -2513,25 +1992,17 @@
 
             if (isPlayer) {
               tile.classList.add("tile-player");
-              tile.innerHTML = `<span>🧭</span><span class="tile-sub">你</span>`;
-              tile.setAttribute("aria-label", `玩家目前位置 (${r},${c})`);
+              tile.onclick = reopenHere;
+              tile.innerHTML = station ? stationLabel(station) : "";
+              tile.setAttribute("aria-label", "玩家目前位置 " + (station?.name || "") + (station?.id < state.currentStep ? " 已完成" : ""));
             } else if (ghost) {
               tile.classList.add("tile-ghost");
-              tile.innerHTML = `<span>👻</span><span class="tile-sub">G${ghost.id}</span>`;
-              tile.setAttribute("aria-label", `統計幽魂 ${ghost.id} (${r},${c})`);
+              tile.setAttribute("aria-label","統計幽魂");
             } else if (station) {
               tile.classList.add("tile-station");
-              if (station.id < state.currentStep) {
-                tile.classList.add("tile-station-done");
-                tile.innerHTML = `<span>✓${station.id}</span><span class="tile-sub">${station.short}</span>`;
-              } else if (station.id === state.currentStep) {
-                tile.classList.add("tile-station-next");
-                tile.innerHTML = `<span>▶${station.id}</span><span class="tile-sub">${station.short}</span>`;
-              } else {
-                tile.classList.add("tile-station-locked");
-                tile.innerHTML = `<span>🔒${station.id}</span><span class="tile-sub">${station.short}</span>`;
-              }
-              tile.setAttribute("aria-label", `第${station.id}站 ${station.name} (${r},${c})`);
+              tile.style.backgroundPosition=position(station);
+              tile.innerHTML = stationLabel(station);
+              tile.setAttribute("aria-label", station.name + (station.id < state.currentStep ? " 已完成" : ""));
             } else {
               tile.setAttribute("aria-label", `通道 (${r},${c})`);
             }
@@ -2541,49 +2012,28 @@
       }
     }
 
+    function position(s){return ["50% 50%","100% 50%","0 100%","50% 100%","100% 100%"][s.id-1];}
+    function stationLabel(s) {
+      const done = s.id < state.currentStep ? '<b style="color:var(--teal)">✓</b>' : "";
+      return `${done}<span class="tile-sub">${s.short}</span>`;
+    }
+
     function renderStationList() {
-      const listEl = document.getElementById("station-list");
-      listEl.innerHTML = STATION_META.map(meta => {
-        const done = meta.id < state.currentStep;
-        const curr = meta.id === state.currentStep;
-        const cls = done ? "is-done" : curr ? "is-current" : "";
-        const statusBadge = done
-          ? `<span class="badge badge-teal">✓ 已完成</span>`
-          : curr
-            ? `<span class="badge badge-gold">▶ 下一站</span>`
-            : `<span class="badge">🔒 待解鎖</span>`;
-        return `
-          <div class="station-row ${cls}">
-            <span>${meta.icon} <strong>${meta.id}. ${meta.name}</strong></span>
-            ${statusBadge}
-          </div>
-        `;
-      }).join("");
+      document.getElementById("station-list").innerHTML = [...state.stations]
+        .sort((a,b) => a.r-b.r || a.c-b.c)
+        .map(s => `<div class="station-row"><span class="sprite" style="background-position:${position(s)}"></span> ${s.name} ${s.id < state.currentStep ? '<b style="color:var(--teal)">✓</b>' : ""}</div>`).join("");
+    }
+
+    function statText(q) {
+      return `${q.test} = ${fmt(q.stat)} ｜ SE = ${fmt(q.se)}${q.test === "t" ? " ｜ df = "+q.df : ""}`;
     }
 
     function renderClues() {
-      const q = state.question;
-      if (!q) return;
-      const c = state.clues;
-      const sdKey = q.test === "z" ? "σ" : "s";
-      const sdVal = q.test === "z" ? q.sigma : q.s;
-
-      const items = [
-        { k: "對象與指標", v: `${q.who}｜${q.measure}`, wide: true },
-        { k: "基準值 μ₀ / α", v: `μ₀=${q.mu0} ${q.unit}｜α=${q.alpha}` },
-        { k: "標準差類型", v: q.test === "z" ? "已知 σ (用 Z)" : "未知 σ 用 s (用 t)" },
-        { k: "第1站：假設方向", v: c.h1Chosen ? `H₁: μ ${formatH1Symbol(q.h1)} ${q.mu0}` : "🔒 待第1站解鎖" },
-        { k: "第2站：抽樣數據", v: c.sampleCollected ? `n=${q.n}, x̄=${q.xbar}, ${sdKey}=${sdVal}` : "🔒 待第2站解鎖" },
-        { k: "第3站：檢定統計量", v: c.statRevealed ? `${q.test} = ${q.stat.toFixed(4)}${q.test === "t" ? ` (df=${q.df})` : ""}` : "🔒 待第3站解鎖" },
-        { k: "第4站：P 值", v: c.pRevealed ? `p = ${q.p.toFixed(4)}` : "🔒 待第4站解鎖" }
-      ];
-
-      document.getElementById("clues-grid").innerHTML = items.map(it => `
-        <div class="clue-item ${it.wide ? "clue-item-wide" : ""}">
-          <span class="clue-k">${escapeHtml(it.k)}</span>
-          <span class="clue-v">${escapeHtml(it.v)}</span>
-        </div>
-      `).join("");
+      const q = state.question, c = state.clues;
+      const lines = [c.h1Chosen && hypotheses(q), c.sampleCollected && sample(q),
+        c.statRevealed && statText(q), c.lookup];
+      document.getElementById("clues-grid").innerHTML = lines.filter(Boolean)
+        .map(line => `<div class="clue-item">${escapeHtml(line)}</div>`).join("");
     }
 
     function renderLogs() {
@@ -2604,7 +2054,19 @@
     }
 
     /* ================= Event Listeners ================= */
+    document.getElementById("modal-body").addEventListener("click", e => {
+      const submit=e.target.closest("[data-h1],#mark,#keep,#reject,#btn-calc-stat,#confirm-table,.ghost-opt-btn");
+      if(!submit)return;
+      const last=submit.lastSubmission;
+      if(e.detail>1 || (last!==undefined && e.isTrusted && e.timeStamp-last<260)){
+        e.stopImmediatePropagation();
+        return;
+      }
+      submit.lastSubmission=e.timeStamp;
+    }, true);
     document.addEventListener("keydown", e => {
+      if (e.repeat && ["Enter"," "].includes(e.key)) e.preventDefault();
+      if (e.key === "Enter" && !e.repeat && e.target === document.body) reopenHere();
       if (state.modalOpen || state.gameStatus !== "playing") return;
       if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
         return;
@@ -2650,8 +2112,37 @@
       startRound({ sameQuestion: true });
     });
 
-    // Boot with a random question and initial seed
-    startRound({ seed: 20261209 });
+    function settings(){
+      openModal("進階設定","切換題目或套用設定會開始新局。","");
+      el("modal-body").append(el("settings"));
+      el("settings").hidden=false;
+    }
+    function begin(){
+      el("home").hidden=true;
+      document.querySelector(".app-shell").hidden=false;
+      state.gameStatus="playing";
+      closeModal();
+    }
+    function tutorial(i=0, readOnly=false){
+      const cards=[
+        ["移動","使用方向鍵、WASD、方向盤或點擊相鄰石板。咖啡色斜紋牆無法通過。"],
+        ["互動","踏上機關即可挑戰。暫離後點玩家格或按 Enter 重開。綠勾代表已完成，可自由通過。"],
+        ["生存","起始 100 HP。走錯順序或一般答錯扣 20 HP；幽魂與裁決庭每次答錯扣 10 HP。視窗開啟時幽魂暫停。"]
+      ];
+      openModal(cards[i][0],`冒險指南 · ${i+1} / 3`,`<p>${cards[i][1]}</p><div class="actions"><button id="skip">跳過</button><button class="btn-primary" id="next">${i===2?"完成":"下一頁"}</button></div>`,{hideClose:true});
+      const finish=readOnly?closeModal:begin;
+      el("skip").onclick=finish;
+      el("next").onclick=()=>i===2?finish():tutorial(i+1,readOnly);
+    }
+    startRound({seed:20261209});
+    state.gameStatus="home";
+    el("start").onclick=()=>tutorial();
+    el("guide").onclick=()=>tutorial(0,true);
+    el("help").onclick=()=>tutorial(0,true);
+    el("advanced").onclick=settings;
+    el("gear").onclick=settings;
+    el("notes").open=innerWidth>800;
+
   </script>
 </body>
 </html>

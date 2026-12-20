@@ -1,3 +1,5 @@
+> 本文為舊版稽核紀錄。2026-12-19 改採臨界值法，現行規則見 [README](../README.md)，畫面見[截圖目錄](screenshots/)。歷史 test.json 缺檔，快照驗證未全數通過。
+
 # 期末報告規範稽核報告（Rubric Audit）
 
 本稽核報告依據《115-1 程式設計與統計軟體 分組期末報告指引 v1.1》（重點涵蓋 P.3、P.6、P.8、P.10、P.11、P.12、P.14–16、P.22）對目前倉庫內之程式碼、資料管線、離線遊戲作品、自動化測試與瀏覽器端對端試玩結果進行逐項檢核，並明確區分 **已實作並驗證（Implemented / Verified）**、**文件收尾待更新（Pending Docs Pass）** 與 **團隊人工交付待辦項目（Remaining Manual Team Deliverables）**。

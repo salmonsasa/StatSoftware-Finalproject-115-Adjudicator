@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-13",
+  "updated_at": "2026-12-19",
   "restricted_data_policy": {
     "contains_restricted_data": false,
     "public_example_path": "data/example_questions.json",
@@ -42,13 +42,13 @@
     },
     {
       "path": "data/computed_questions.json",
-      "version": "v1.0.0",
-      "acquired_date": "2026-12-13",
-      "hash_verified_date": "2026-12-13",
+      "version": "v2.0.0",
+      "acquired_date": "2026-12-19",
+      "hash_verified_date": "2026-12-19",
       "access": "public",
-      "source": "Compute.R 依 data/questions.json 確定性計算產出（Q01–Q06 統計解答、lookup_table 與 161 點 pdf_curve）",
-      "bytes": 85429,
-      "sha256": "a9163a5970c2d7c6b92373060e09802eacd2cd4db45e3d07f324d2b9794d1093",
+      "source": "Compute.R 產出六題臨界值法解答、161 點密度曲線、共用 Z 左累積表與 t 單尾分位數表",
+      "bytes": 112092,
+      "sha256": "4ceca3a7d95f61b0ab72c433ba249a3abaa735a283ff82bc26e4e1b1e2be3ce7",
       "optional": false
     },
     {
