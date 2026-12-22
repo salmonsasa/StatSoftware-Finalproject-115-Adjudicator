@@ -11,7 +11,7 @@
 | `data/questions.json` | `v1.1.0` | `2026-12-20` | 公開（合成） | `2459` | `b951e589af5fc5ba6c02df11b391ee21f8d2d91394e3ef1b215798ead735994a` | `question-generator` 產出之固定合成題庫快照（`Q01`–`Q06`，涵蓋 `z`/`t` 與 `lt`/`gt`/`ne`） |
 | `data/computed_questions.json` | `v2.1.0` | `2026-12-20` | 公開（衍生計算） | `111869` | `6eab00f5ded6cc524e18e61966d07d35f5615306157313dd12cf7c1947a352d3` | Compute.R 產出六題臨界值法解答、161 點密度曲線、共用 Z 左累積表與 t 單尾分位數表 |
 | [data/maze.csv](maze.csv) | v1.0.0 | 2026-12-20 | 公開（實驗） | 2352 | `d9f3ffdf8a14b578a4935d5f99ef99188e1f6b05c7f06d2075ae2e57b20c8369` | G06，種子 0–299，地形依序可達性 |
-| `data/stats_concept_questions.json` | `v1.0.0` | `2026-12-13` | 公開（自編教學題） | `30151` | `912f6446b88e4db831b20af593ec5b5dc5e61140e8e3065c1c2d68c09b12c3c0` | 郭恩宇自編統計學觀念題 50 題（含 `topic`、`options`、`answer`、`explanation`） |
+| `data/stats_concept_questions.json` | `v1.0.0` | `2026-12-13` | 公開（AI 生成、人工驗證） | `30151` | `912f6446b88e4db831b20af593ec5b5dc5e61140e8e3065c1c2d68c09b12c3c0` | 50 題統計觀念題由 Claude Sonnet 5.5 生成，郭恩宇確認與驗證（含 `topic`、`options`、`answer`、`explanation`） |
 
 > 完整機器可讀中繼資料位於 [manifest.json](manifest.json)。
 

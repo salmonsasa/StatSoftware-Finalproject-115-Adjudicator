@@ -1,7 +1,7 @@
 ---
 name: question-generator
 
-description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n, x̄, σ, α] for z-test、[μ₀, n, x̄, s, α] for t-test），輸出 data/questions.json。只產生題目條件，不計算統計量、p 值或決策。僅在開發者明確要求準備題庫時使用。
+description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n, x̄, σ, α] for z-test、[μ₀, n, x̄, s, α] for t-test），輸出 data/questions.json。只產生題目條件，不計算統計量、p 值或決策。僅在作者或玩家明確要求於專案副本準備題庫時使用。
 ---
 
 # 假設檢定題目生成（question-generator）
@@ -12,7 +12,33 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
 
 ## 使用時機
 
-- 開發或改版時，由作者指定主題並要求準備候選題。遊玩時只讀取已嵌入的固定題庫。
+- 開發、改版或玩家自訂練習時，在專案副本指定主題並準備候選題。遊玩時只讀取已嵌入的固定題庫。
+
+## 玩家自行新增題目｜練習案例
+
+使用情境　玩家想保留 Q01–Q06，另加六題不同的校園情境。先解壓完整專案到練習資料夾，保留原始 ZIP。在副本根目錄操作，請勿把正式快照改成新資料。
+
+### 可直接交給 AI 的提示
+
+```text
+讀取 .claude/skills/question-generator/SKILL.md。在練習副本先查看 data/questions.json 的既有題號。
+製作 NEW01 到 NEW06 共六道合成題，每種檢定及尾向組合各一題。
+保留原題，將六筆物件追加到同一個 JSON 陣列。若有同名 ID，先停下來確認。
+只修改 data/questions.json，不要揭露答案。依規格驗證並回報題數及錯誤。
+```
+
+案例　以「新設備是否讓平均列印時間短於 20 秒」為主張，填 test 為 t、h1 為 lt，n 為 16、xbar 為 18.2、s 為 4、sigma 為 null。主張中的「短於」與左尾相符。人工檢查其餘文字、分布與單位，確認沒有把觀察結果當成研究主張。
+
+### 在練習副本驗證
+
+```sh
+python3 .claude/skills/question-generator/Validate.py
+python3 scripts/build_game.py --run-r
+```
+
+先確認第一行成功，再執行第二行。原本六題追加六題應看到 12 個情境。開啟副本 index.html，按「進階設定」選 NEW04，按「開始冒險」，完成或略過教學後核對題號。若只想換一批，改請 AI 以六筆新題替換整個陣列，預期為六個情境。
+
+反例　若 NEW01 重複或題目含 p，驗證應失敗。修正來源後重新驗證，不能改寫驗證器或直接修改答案檔。正式快照測試應在原版執行。練習版的題目未經正式審核，驗證通過仍需核對語意。
 
 ## 不適用時機
 
@@ -29,7 +55,7 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
 
 1. 每次產生一組 6 題的 JSON 陣列，挑選校園／日常生活合成情境（不得含真實人物或可識別個人資料），合理設定 `mu0`、`n`、`xbar`、`sigma` 或 `s`，讓數字貼近真實資料（例如餐點排隊時間 10–15 分鐘），並涵蓋 `z` 與 `t` 檢定及三種對立假設方向（`lt`、`gt`、`ne`）。
 2. 讓題目有難易變化：涵蓋明顯拒絕 $H_0$、明顯不拒絕 $H_0$、以及接近 $\alpha$ 邊界的三個難度層級；單尾檢定時 `xbar - mu0` 的方向須與 `h1` 一致，且 `|stat| <= 3.3`、`xbar != mu0`。**不要在輸出中寫統計量或結論。**
-3. 依下列 JSON 陣列格式寫入 `data/questions.json`（必須加上非空且清楚的 `claim` 中文敘述讓玩家判斷左尾／右尾／雙尾）。
+3. 先確認要整批替換或追加。追加時保留既有物件，合併為一個陣列，核對全部 ID 後依下列 JSON 陣列格式寫入 `data/questions.json`（必須加上非空且清楚的 `claim` 中文敘述讓玩家判斷左尾／右尾／雙尾）。
 4. 執行驗證：`python3 .claude/skills/question-generator/Validate.py`（相對路徑，從專案根目錄執行）。失敗就依錯誤訊息修正後重驗，不得略過。
 
 ## 輸出格式
@@ -82,7 +108,7 @@ description: 隨機產生假設檢定遊戲的題目輸入（情境、[μ₀, n,
 ## 放置與啟用
 
 - 本資料夾放在 `.claude/skills/question-generator/`（驗證腳本為 `.claude/skills/question-generator/Validate.py`）。
-- 明確請開發工具讀取本文件，提供 themes 與批次識別 seed（不保證生成可重現）。先在副本驗證，再由郭恩宇審閱語意與單位；核准後執行 `python3 scripts/build_game.py --run-r` 和 `python3 tests/test_pipeline.py`。不依賴自動載入。
+- 明確請開發工具讀取本文件，提供 themes 與批次識別 seed（不保證生成可重現）。正式發行時先在副本驗證，再由郭恩宇審閱語意與單位；核准後執行 `python3 scripts/build_game.py --run-r` 和 `python3 tests/test_pipeline.py`。不依賴自動載入。
 - AI 輸出不保證可重現，產生後的 `data/questions.json` 必須提交到 GitHub 作為固定快照。
 
 ## 使用紀錄（至少兩次，含一個異常案例）

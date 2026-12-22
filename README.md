@@ -61,7 +61,7 @@ python3 scripts/build_game.py --run-r
 
 ## 問題與成果
 
-會代公式，是否也能從題意決定檢定方向和步驟？作者開發前的便利樣本共 7 份複選回覆：建立假設與記統計量公式各 3 人（42.9%），流程 2 人（28.6%），p 值查表、下結論、無困難各 1 人（14.3%）。共 11 次勾選，分母均為 7；僅用於需求分析，非學習成效證據。
+會代公式，是否也能從題意決定檢定方向和步驟？2026 年 12 月 3 日至 14 日的便利樣本共 7 份複選回覆：建立假設與記統計量公式各 3 人（42.9%），流程 2 人（28.6%），p 值查表、下結論、無困難各 1 人（14.3%）。共 11 次勾選，分母均為 7。建立假設與公式兩項有 1 人同時勾選，至少勾選一項的有 5 人（71.4%）。調查僅用於需求分析，非學習成效證據。
 
 工程目標是六題裁決全數一致、數值誤差不超過 0.0001，並讓測試地圖都存在不提前踩站的路線。六題通過；[逐段檢查實驗](tests/maze_compare.cjs)固定種子 0–299，另用深度優先搜尋逐段封住未輪到的站：
 
@@ -120,7 +120,7 @@ flowchart LR
 |---|---|
 | [正式題](data/questions.json)／[示例](data/example_questions.json) | v1.1.0，6／2 題合成摘要，不是真實抽樣。id 題號；who、measure、unit、dec、claim 為對象、測量項目、單位、小數位與主張；test、h1、alpha 指定分布、尾向 lt/gt/ne、顯著水準；mu0、n、xbar 為基準、樣本數、平均；sigma 或 s 未使用者為 null。 |
 | [Compute.R](Compute.R) → [答案](data/computed_questions.json) | v2.1.0，以 id 對應原題；se、df、stat、crit、p、decision 為標準誤、自由度、統計量、臨界值、p 值及裁決。雙尾兩界見 crit_cutoffs。含共用表與密度曲線。 |
-| [觀念題](data/stats_concept_questions.json) | v1.0.0，自編 50 題，含主題、選項、答案與詳解。 |
+| [觀念題](data/stats_concept_questions.json) | v1.0.0，50 題統計觀念題由 Claude Sonnet 5.5 生成，郭恩宇確認與驗證，含主題、選項、答案與詳解。 |
 | [迷宮結果](data/maze.csv) | v1.0.0，種子與兩法首個受阻站次；0 代表未受阻。 |
 | [前端](src/game_template.html)／[指南](src/guide.json)／[素材](src/assets/) | 由 [建置程式](scripts/build_game.py) 內嵌，勿手改生成檔。 |
 

@@ -57,7 +57,7 @@
       "acquired_date": "2026-12-13",
       "hash_verified_date": "2026-12-13",
       "access": "public",
-      "source": "郭恩宇自編統計學觀念題 50 題（含 topic、options A–D、answer 與 explanation）",
+      "source": "50 題統計觀念題由 Claude Sonnet 5.5 生成，郭恩宇確認與驗證（含 topic、options A–D、answer 與 explanation）",
       "bytes": 30151,
       "sha256": "912f6446b88e4db831b20af593ec5b5dc5e61140e8e3065c1c2d68c09b12c3c0",
       "optional": false
